@@ -6,9 +6,10 @@ USERS = {
     "ira": ("Irina", "customer"), "oleg": ("Oleg", "customer"),
     "mark": ("Mark", "agent"), "nina": ("Nina", "agent"),
 }
-AGENT_ACTIONS = {"claim", "reply", "resolve"}
-STATES = {"claim": "new", "reply": "working", "resolve": "working",
-          "close": "resolved", "reopen": "resolved"}
+AGENT_ACTIONS = {"claim", "reply", "resolve", "transfer"}
+STATES = {"claim": {"new"}, "reply": {"working"}, "resolve": {"working"},
+          "transfer": {"working"}, "comment": {"new", "working"},
+          "close": {"resolved"}, "reopen": {"resolved"}}
 NEXT = {"claim": "working", "reply": "working", "resolve": "resolved",
         "close": "closed", "reopen": "working"}
 
@@ -40,19 +41,25 @@ def check_access(ticket, user):
             403, "access", "You can only view your own tickets.")
 
 
-def transition(ticket, actor, kind, version, now):
+def transition(ticket, actor, kind, version, now, *, target=None, unanswered_comment=False):
     check_access(ticket, actor)
     expected_role = "agent" if kind in AGENT_ACTIONS else "customer"
     require(USERS[actor][1] == expected_role, 403, "role", "Your role cannot perform this action.")
     require(version == ticket["version"], 409, "stale", "This ticket has changed. Refresh the page.")
-    require(ticket["state"] == STATES[kind], 409, "state", "This action is unavailable in the current state.")
-    if kind in ("reply", "resolve"):
+    require(ticket["state"] in STATES[kind], 409, "state", "This action is unavailable in the current state.")
+    if kind in ("reply", "resolve", "transfer"):
         require(ticket["assignee"] == actor, 403, "assignee", "Another agent owns this ticket.")
+    if kind == "transfer":
+        require(target in USERS and USERS[target][1] == "agent" and target != actor,
+                422, "target", "Choose another agent.")
     if kind == "resolve":
         require(ticket["first_response"] is not None, 409, "answer", "Reply to the customer before resolving this ticket.")
-    new = {**ticket, "state": NEXT[kind], "version": version + 1}
+        require(not unanswered_comment, 409, "answer", "Reply to the latest customer comment first.")
+    new = {**ticket, "state": NEXT.get(kind, ticket["state"]), "version": version + 1}
     if kind == "claim":
         new["assignee"] = actor
+    if kind == "transfer":
+        new["assignee"] = target
     if kind == "reply" and ticket["first_response"] is None:
         new["first_response"] = now
     return new

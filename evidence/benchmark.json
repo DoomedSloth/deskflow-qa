@@ -1,0 +1,62 @@
+{
+  "environment": {
+    "os": "Windows-11-10.0.26300-SP0",
+    "machine": "AMD64",
+    "python": "3.13.5",
+    "sqlite": "3.49.1",
+    "fastapi": "0.118.0",
+    "pydantic": "2.11.9",
+    "uvicorn": "0.37.0",
+    "httpx": "0.28.1"
+  },
+  "dataset": {
+    "tickets": 6000,
+    "clock": 1800000000,
+    "profile": "mark",
+    "mix": "Equal counts per state and priority, two customers and two agents, synthetic histories."
+  },
+  "method": {
+    "warmups_per_path": 2,
+    "samples_per_path": 10,
+    "transport": "One persistent HTTPX client, local Uvicorn over loopback, sequential alternating order.",
+    "timing": "GET through full body read, excluding setup, client JSON parsing and equality checks.",
+    "size": "Uncompressed response body in bytes, excluding headers.",
+    "scope": "First page with counters versus full list. Warm reads only, no concurrent writes or UI."
+  },
+  "results": {
+    "/api/tickets": {
+      "items": 6000,
+      "body_bytes": 1240787,
+      "median_ms": 46.281,
+      "samples_ms": [
+        45.833,
+        47.731,
+        44.226,
+        43.736,
+        57.992,
+        43.963,
+        47.169,
+        45.45,
+        46.729,
+        50.03
+      ]
+    },
+    "/api/queue?limit=25": {
+      "items": 25,
+      "body_bytes": 5267,
+      "median_ms": 4.521,
+      "samples_ms": [
+        4.692,
+        3.971,
+        4.614,
+        4.028,
+        4.437,
+        3.716,
+        4.779,
+        3.951,
+        5.154,
+        4.606
+      ]
+    }
+  }
+}

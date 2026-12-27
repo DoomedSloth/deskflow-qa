@@ -238,7 +238,46 @@
       ]
     },
     {
-      "name": "07 · Resolve the ticket",
+      "name": "07 · Request another fix",
+      "request": {
+        "method": "POST",
+        "url": "{{base}}/api/tickets/{{id}}/actions",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "X-User",
+            "value": "ira"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"kind\": \"comment\",\n  \"version\": 3,\n  \"message\": \"The export still misses the last row.\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "const data = pm.response.json();",
+              "pm.test(\"version\", () => pm.expect(data.version).to.eql(4));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "08 · Reject resolution before a follow-up reply",
       "request": {
         "method": "POST",
         "url": "{{base}}/api/tickets/{{id}}/actions",
@@ -254,7 +293,193 @@
         ],
         "body": {
           "mode": "raw",
-          "raw": "{\n  \"kind\": \"resolve\",\n  \"version\": 3\n}",
+          "raw": "{\n  \"kind\": \"resolve\",\n  \"version\": 4\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 409\", () => pm.response.to.have.status(409));",
+              "const data = pm.response.json();",
+              "pm.test(\"code\", () => pm.expect(data.code).to.eql(\"answer\"));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "09 · Transfer the ticket to Nina",
+      "request": {
+        "method": "POST",
+        "url": "{{base}}/api/tickets/{{id}}/actions",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "X-User",
+            "value": "mark"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"kind\": \"transfer\",\n  \"version\": 4,\n  \"target\": \"nina\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "const data = pm.response.json();",
+              "pm.test(\"assignee\", () => pm.expect(data.assignee).to.eql(\"nina\"));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "10 · Reject a reply from the former owner",
+      "request": {
+        "method": "POST",
+        "url": "{{base}}/api/tickets/{{id}}/actions",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "X-User",
+            "value": "mark"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"kind\": \"reply\",\n  \"version\": 5,\n  \"message\": \"Try a new export.\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 403\", () => pm.response.to.have.status(403));",
+              "const data = pm.response.json();",
+              "pm.test(\"code\", () => pm.expect(data.code).to.eql(\"assignee\"));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "11 · Find the ticket in Nina's queue",
+      "request": {
+        "method": "GET",
+        "url": "{{base}}/api/queue?q=%23{{id}}&scope=mine",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "X-User",
+            "value": "nina"
+          }
+        ]
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "const data = pm.response.json();",
+              "pm.test(\"total\", () => pm.expect(data.total).to.eql(1));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "12 · Answer the latest comment",
+      "request": {
+        "method": "POST",
+        "url": "{{base}}/api/tickets/{{id}}/actions",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "X-User",
+            "value": "nina"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"kind\": \"reply\",\n  \"version\": 5,\n  \"message\": \"The last row is now included.\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "const data = pm.response.json();",
+              "pm.test(\"version\", () => pm.expect(data.version).to.eql(6));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "13 · Resolve the ticket",
+      "request": {
+        "method": "POST",
+        "url": "{{base}}/api/tickets/{{id}}/actions",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "X-User",
+            "value": "nina"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"kind\": \"resolve\",\n  \"version\": 6\n}",
           "options": {
             "raw": {
               "language": "json"
@@ -277,7 +502,7 @@
       ]
     },
     {
-      "name": "08 · Accept the resolution",
+      "name": "14 · Accept the resolution",
       "request": {
         "method": "POST",
         "url": "{{base}}/api/tickets/{{id}}/actions",
@@ -293,7 +518,7 @@
         ],
         "body": {
           "mode": "raw",
-          "raw": "{\n  \"kind\": \"close\",\n  \"version\": 4\n}",
+          "raw": "{\n  \"kind\": \"close\",\n  \"version\": 7\n}",
           "options": {
             "raw": {
               "language": "json"
@@ -316,7 +541,7 @@
       ]
     },
     {
-      "name": "09 · Verify all five events",
+      "name": "15 · Verify all eight events",
       "request": {
         "method": "GET",
         "url": "{{base}}/api/tickets/{{id}}",
@@ -339,7 +564,7 @@
             "exec": [
               "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
               "const data = pm.response.json();",
-              "pm.test(\"history.length\", () => pm.expect(data.history.length).to.eql(5));"
+              "pm.test(\"history.length\", () => pm.expect(data.history.length).to.eql(8));"
             ]
           }
         }

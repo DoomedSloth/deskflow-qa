@@ -1,17 +1,3 @@
-# DeskFlow · QA automation for a support desk
-
-**Python · pytest · FastAPI · HTTPX · SQLite · Playwright · GitHub Actions**
-
-DeskFlow is a small support app with a full-stack test suite. Customers open tickets and accept or reopen resolutions. Agents share a queue. The tests focus on three risks that can affect customers directly — conflicting assignments, lost messages and incorrect first response deadlines.
-
-[Results and defects](evidence/README.md) · [Test plan](qa/README.md) · [Manual cases](qa/manual.csv) · [Postman collection](qa/DeskFlow.postman_collection.json) · [CI workflow](.github/workflows/test.yml)
-
-| Local run on 27 December 2026 | Result | Scope |
-|---|---:|---|
-| [pytest](tests/) | **67/67 passed** | Business rules, REST API, access control, transactions and concurrency |
-| [Playwright](tests/ui/desk.spec.js) | **8/8 passed** | Customer and agent workflows in Chrome, including a 390 px viewport |
-| [HTTPX](qa/collection.py) | **9/9 passed** | Status codes and response fields from the API collection |
-| [Regression checks](qa/defects.json) | **4/4 defects detected** | Four rules deliberately changed in a temporary copy, then retested against the current app |
 
 ## What happens when two agents claim the same ticket?
 
@@ -28,11 +14,13 @@ In [test_parallel_claim](tests/test_concurrent.py), two threads wait at a barrie
 
 In each of **25 rounds**, the test checks both responses against SQLite. The successful agent must own the ticket, the version must be 2, and the history must contain exactly one claim by that agent. [Browser test U06](tests/ui/desk.spec.js) checks that the other agent sees a conflict message and the updated assignment.
 
+The same file checks two more races. A transfer competes with the current agent's reply. A customer comment competes with resolution. Each pair must commit exactly one event.
+
 ## Quick start
 
-Use Python 3.12. Clone the repository or extract the source archive, then open a terminal in the project directory. The test suite creates its own databases and local servers. You need internet access to install dependencies.
+Use Python 3.12 or 3.13. Clone the repository or extract the source archive, then open a terminal in the project directory. The test suite creates its own databases and local servers. You need internet access to install dependencies.
 
-On Windows, double-click `Run-Tests.cmd` to run pytest and open the HTML report. Use `Start-DeskFlow.cmd` to explore the [demo](http://127.0.0.1:8774/). Choose a profile in the upper right. Stop the server with Ctrl+C.
+On Windows, double-click `Run-Tests.cmd` to run pytest and open the HTML report. Use `Start-DeskFlow.cmd` to explore the [demo](http://127.0.0.1:8774/). Switch profiles to see both sides of the conversation. Stop the server with Ctrl+C.
 
 ### Windows PowerShell
 
@@ -53,6 +41,20 @@ python -m pytest -q
 
 The commands below assume an active virtual environment. In PowerShell, you can replace `python` with `.\.venv\Scripts\python.exe` without activating it.
 
+### Try the demo
+
+Run `python start.py` and open [DeskFlow](http://127.0.0.1:8774/). To try this flow in a separate database, start with a new filename such as `python start.py --db data/walkthrough.sqlite3`.
+
+1. Select Mark and search for `#3` in the fresh demo. Reply to Irina's notification question.
+2. Switch to Irina and add a comment. Return to Mark. Resolution is unavailable until an agent answers the new comment.
+3. Transfer to Nina, filter to her assigned tickets and send a follow-up. Nina can now resolve. Irina can accept the resolution or reopen the ticket.
+
+The queue supports Unicode subject search, exact ticket numbers, quick filters, priority, assignment and SLA. Sort by first response deadline or move through pages of 25. On narrow screens, switch between the queue and conversation. Unsent replies and comments stay in memory per profile and ticket during in-app refreshes and stale-write conflicts. Reloading or closing the tab clears them.
+
+### Existing SQLite database
+
+Stop the server and back up the existing database before first launch. The default file is `data/desk.sqlite3`. If you use `--db` or `DESK_DB`, back up that file instead. For example, with the server stopped on Windows, run `Copy-Item data/desk.sqlite3 data/desk-before-upgrade.sqlite3` using an unused backup name. Startup adds the nullable `history.target` column when missing. Previous events remain intact, and existing databases do not receive duplicate demo data. The [migration test](tests/test_collaboration.py) verifies this across two startups.
+
 ## Explore the tests
 
 | Module | Cases | What can go wrong? |
@@ -60,8 +62,11 @@ The commands below assume an active virtual environment. In PowerShell, you can 
 | [REST API](tests/test_api.py) | 33 | Invalid fields are accepted or the queue exposes another customer's tickets |
 | [SLA rules](tests/test_sla.py) | 17 | A reply at the exact deadline is classified as late |
 | [Workflow](tests/test_workflow.py) | 10 | A role bypasses a transition or a second reply resets the clock |
-| [SQLite](tests/test_storage.py) | 5 | A failed history write leaves the ticket partially updated |
-| [Concurrency](tests/test_concurrent.py) | 1 | Two agents claim the same ticket |
+| [Queue](tests/test_queue.py) | 19 | A filter exposes restricted counts, drops matches or sorts deadlines incorrectly |
+| [Collaboration](tests/test_collaboration.py) | 19 | A handoff loses context or an agent resolves an unanswered comment |
+| [SQLite](tests/test_storage.py) | 13 | A failed history write leaves the ticket partially updated |
+| [Concurrency](tests/test_concurrent.py) | 3 | Competing actions both succeed on the same version |
+| [QA reporting](tests/test_reporting.py) | 4 | Old or incomplete evidence hides a failure |
 | [Demo startup](tests/test_demo.py) | 1 | A restart duplicates demo data or overwrites a user ticket |
 
 [Fixtures](tests/conftest.py) give each API test its own database under `tmp_path`. The `ticket → assigned → answered → resolved` chain creates the state a test needs. A clock override makes time boundaries deterministic. The rollback test uses `monkeypatch` to simulate a failed audit write.
@@ -74,7 +79,7 @@ python -m pytest tests/test_concurrent.py -v
 python -m pytest --cov=desk --cov-branch --cov-report=term-missing
 ```
 
-Run `python -m qa.check` to generate JUnit XML, coverage JSON and an HTML report in `artifacts/`. Add `--baseline` to verify the four seeded defects first. The runner checks the exact set of expected failures in a temporary copy. All tests must pass against the current app. Local runs leave the [saved results](evidence/README.md) unchanged.
+Run `python -m qa.check` to generate JUnit XML, coverage JSON and an HTML report in `artifacts/`. Add `--baseline` to verify the four seeded defects first and `--collection` for the HTTPX replay. The runner checks the exact set of expected failures in a temporary copy. All tests must pass against the current app. Local runs leave the [saved results](evidence/README.md) unchanged.
 
 ## Browser tests
 
@@ -83,16 +88,29 @@ Use Node.js 20 or later. In PowerShell you can use `npm.cmd` and `npx.cmd`.
 ```bash
 npm ci
 npx playwright install chromium
-python -m qa.check --baseline --ui
+python -m qa.check --baseline --collection --ui
 ```
 
-Each of the eight scenarios has a separate local server. To use an installed Google Chrome on Windows, set `$env:QA_BROWSER="chrome"` in PowerShell before running the browser tests. Use `python -m qa.browser` to run them separately.
+Each of the 17 scenarios gets a fresh database and local server. To use an installed Google Chrome on Windows, set `$env:QA_BROWSER="chrome"` in PowerShell before running the browser tests. Use `python -m qa.browser` to run them separately.
 
 ## API and Docker
 
 Run `python start.py` and open [DeskFlow](http://127.0.0.1:8774/), [OpenAPI](http://127.0.0.1:8774/openapi.json) or [Swagger UI](http://127.0.0.1:8774/docs). Swagger UI may require an internet connection.
 
-Run the nine [Postman requests](qa/DeskFlow.postman_collection.json) in order. Alternatively, `python -m qa.collection` starts a temporary server and checks the same requests through HTTPX. Use Postman or Newman to execute the JavaScript assertions.
+On a fresh demo, this example finds ticket #3 as Mark and transfers it to Nina at version 2. Run it from a shell with curl, using Bash line continuations. For a changed ticket, use the version from the latest read.
+
+```bash
+curl -H 'X-User: mark' 'http://127.0.0.1:8774/api/queue?q=%233&scope=mine'
+curl -H 'X-User: mark' -H 'Content-Type: application/json' \
+  -d '{"kind":"transfer","version":2,"target":"nina"}' \
+  'http://127.0.0.1:8774/api/tickets/3/actions'
+```
+
+The queue returns matching `items`, the filtered count `total` and profile-wide `stats`. A successful transfer increments the version and adds one event. Sending the previous version again returns 409 `stale`. The [test plan](qa/README.md) lists action rules and error codes.
+
+Run the 15 [Postman requests](qa/DeskFlow.postman_collection.json) in order. Alternatively, `python -m qa.collection` starts a temporary server and checks the same requests through HTTPX. Use Postman or Newman to execute the JavaScript assertions.
+
+Run `python -m qa.benchmark` for a separate, local comparison of the first page with the full ticket list. With 6,000 synthetic tickets, the [saved run](evidence/benchmark.json) returned 5,267 bytes for 25 tickets and counters versus 1,240,787 bytes for all 6,000 summaries. See [measurements and limitations](evidence/README.md#queue-benchmark).
 
 For Docker, run `docker compose up --build` and open the same local address. Use `docker compose down` to stop the service. The `db` volume retains the demo data.
 

@@ -8,8 +8,9 @@ from .domain import USERS, require, check_access, transition, sla
 def initialize(path):
     path = Path(path)
     path.parent.mkdir(parents=True, exist_ok=True)
-    with closing(sqlite3.connect(path)) as db:
+    with closing(sqlite3.connect(path)) as db, db:
         db.executescript("""
+        BEGIN IMMEDIATE;
         CREATE TABLE IF NOT EXISTS tickets(
             id INTEGER PRIMARY KEY, title TEXT NOT NULL, priority TEXT NOT NULL,
             author TEXT NOT NULL, assignee TEXT, state TEXT NOT NULL DEFAULT 'new',
@@ -18,10 +19,12 @@ def initialize(path):
         CREATE TABLE IF NOT EXISTS history(
             ticket_id INTEGER NOT NULL REFERENCES tickets(id), version INTEGER NOT NULL,
             actor TEXT NOT NULL, kind TEXT NOT NULL, message TEXT, happened_at INTEGER NOT NULL,
-            PRIMARY KEY(ticket_id, version)
+            target TEXT, PRIMARY KEY(ticket_id, version)
         );
         CREATE INDEX IF NOT EXISTS inbox ON tickets(author, state, id);
         """)
+        if "target" not in {row[1] for row in db.execute("PRAGMA table_info(history)")}:
+            db.execute("ALTER TABLE history ADD COLUMN target TEXT")
 
 
 @contextmanager
@@ -33,9 +36,9 @@ def connection(path, *, write=False):
         yield db
 
 
-def append_event(db, ticket_id, version, user, kind, text, now):
-    db.execute("INSERT INTO history VALUES(?,?,?,?,?,?)",
-               (ticket_id, version, user, kind, text, now))
+def append_event(db, ticket_id, version, user, kind, text, now, target=None):
+    db.execute("""INSERT INTO history(ticket_id, version, actor, kind, message, happened_at, target)
+                  VALUES(?,?,?,?,?,?,?)""", (ticket_id, version, user, kind, text, now, target))
 
 
 def fetch(db, key, actor):
@@ -72,10 +75,17 @@ def create(db, actor, title, priority, message, now):
     return detail(db, key, actor, now)
 
 
-def apply(db, key, actor, kind, version, message, now):
+def apply(db, key, actor, kind, version, message, now, *, target=None):
     ticket = fetch(db, key, actor)
-    result = transition(ticket, actor, kind, version, now)
+    unanswered = False
+    if kind == "resolve":
+        latest = db.execute("""SELECT kind FROM history WHERE ticket_id=?
+                               AND kind IN ('comment', 'reply') ORDER BY version DESC LIMIT 1""",
+                            (key,)).fetchone()
+        unanswered = latest is not None and latest["kind"] == "comment"
+    result = transition(ticket, actor, kind, version, now, target=target,
+                        unanswered_comment=unanswered)
     db.execute("""UPDATE tickets SET assignee=:assignee, state=:state, version=:version,
                   first_response=:first_response WHERE id=:id""", result)
-    append_event(db, key, result["version"], actor, kind, message, now)
+    append_event(db, key, result["version"], actor, kind, message, now, target)
     return detail(db, key, actor, now)

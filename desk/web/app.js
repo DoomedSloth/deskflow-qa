@@ -4,7 +4,13 @@ const states={new:'New',working:'In progress',resolved:'Resolved',closed:'Closed
 const priorities={urgent:'Urgent',normal:'Normal',low:'Low'};
 const kinds={claim:'claimed the ticket',resolve:'proposed a resolution',close:'closed the ticket',reopen:'reopened the ticket'};
 const slaNames={pending:'Due by ',overdue:'Overdue',met:'On time',late:'Late'};
-let profiles, tickets=[], active, revision=0;
+const drafts = new Map();
+const pending = new Set();
+const pageSize = 25;
+const filters = {q:'search', state:'filter', priority:'priorityFilter', scope:'scope', sla:'sla', sort:'sort'};
+let profiles, active, offset = 0, searchTimer, queueRequest, detailRequest;
+const user = () => $('user').value;
+const mobile = () => matchMedia('(max-width: 850px)').matches;
 function element(tag,text,cls=''){
   const node=document.createElement(tag);node.className=cls;
   if(text!==undefined) node.textContent=text;
@@ -20,134 +26,410 @@ function notify(message='',error=false){
   $('status').hidden=!message;$('status').className=error?'bad':'';
   $('status').textContent=message;
 }
-async function request(path,data){
-  const res=await fetch('/api/'+path,{method:data?'POST':'GET',headers:{'X-User':$('user').value,'Content-Type':'application/json'},body:data?JSON.stringify(data):undefined});
-  const body=await res.json();
-  if(!res.ok){
-    const err=new Error(body.message||'Check the field lengths and enter more than just spaces.');
-    err.code=body.code;throw err;
+async function request(path, data, signal) {
+  const res = await fetch('/api/' + path, {
+    method: data ? 'POST' : 'GET',
+    headers: {'X-User':user(), 'Content-Type':'application/json'},
+    body: data ? JSON.stringify(data) : undefined,
+    signal
+  });
+  const body = await res.json().catch(() => null);
+  if (!res.ok || !body) {
+    const fallback = res.status === 422 ? 'Check field lengths and remove blank values.' : 'Unable to load data. Please try again.';
+    const err = new Error(body?.message || fallback);
+    err.code = body?.code;
+    throw err;
   }
   return body;
 }
-function metrics(){
+
+function button(text, id, action, cls='') {
+  const btn = element('button', text, cls);
+  if (id) btn.id = id;
+  btn.onclick = action;
+  return btn;
+}
+
+function panel(node, message, retry, action) {
+  const box = element('div', undefined, 'empty');
+  box.setAttribute('role', retry ? 'alert' : 'status');
+  box.append(element('p', message));
+  if (retry) box.append(button('Try again', retry, action));
+  node.replaceChildren(box);
+}
+
+function buildMetrics() {
   const stats=[
-    ['Total',tickets.length,'#5447bb','#ece9ff','M4 5h16v14H4z M4 10h16 M9 10v9'],
-    ['New',tickets.filter(t=>t.state==='new').length,'#aa5823','#ffeadc','M3 14l4-9h10l4 9v5H3z M3 14h6l1 2h4l1-2h6'],
-    ['In progress',tickets.filter(t=>t.state==='working').length,'#286497','#dceeff','M12 3a9 9 0 1 0 9 9 M12 7v5l4 2 M16 3l5 4 M21 3l-5 4'],
-    ['Overdue replies',tickets.filter(t=>t.sla==='overdue').length,'#a83f37','#ffe5e1','M12 3 2 20h20z M12 10v3 M12 16v.2']
+    ['Total','total','#5447bb','#ece9ff','M4 5h16v14H4z M4 10h16 M9 10v9'],
+    ['New','new','#aa5823','#ffeadc','M3 14l4-9h10l4 9v5H3z M3 14h6l1 2h4l1-2h6'],
+    ['In progress','working','#286497','#dceeff','M12 3a9 9 0 1 0 9 9 M12 7v5l4 2 M16 3l5 4 M21 3l-5 4'],
+    ['Overdue replies','overdue','#a83f37','#ffe5e1','M12 3 2 20h20z M12 10v3 M12 16v.2']
   ];
-  $('metrics').replaceChildren();
-  for(const [text,n,color,soft,path] of stats){
-    const item=element('div'),icon=element('div',undefined,'icon');
-    item.append(element('small',text),element('strong',n));
-    icon.style.setProperty('--color',color);icon.style.setProperty('--soft',soft);
-    icon.innerHTML='<svg fill="none" width="23" height="23" viewBox="0 0 24 24" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"><path d="'+path+'"/></svg>';
-    $('metrics').append(line(item,icon));
+
+  for (const [title,key,color,soft,path] of stats) {
+    const btn = button(undefined, '', () => {
+      resetFilters();
+      if (key === 'overdue') $('sla').value = key;
+      else if (key !== 'total') $('filter').value = key;
+      expandFilters(key === 'overdue');
+      applyFilters();
+    }, 'line');
+    btn.dataset.metric = key;
+    const item = element('span');
+    item.append(element('small', title), element('strong', '–'));
+    const icon = element('span', undefined, 'icon');
+    icon.style.setProperty('--color',color);
+    icon.style.setProperty('--soft',soft);
+    icon.innerHTML = '<svg aria-hidden="true" viewBox="0 0 24 24"><path d="'+path+'"/></svg>';
+    btn.append(item,icon);
+    $('metrics').append(btn);
   }
 }
-function renderList(){
-  const rows=tickets.filter(t=>!$('filter').value||t.state===$('filter').value);
-  if(!rows.some(t=>t.id===active))active=rows[0]?.id;
+
+function expandFilters(open) {
+  $('filters').setAttribute('aria-expanded', String(open));
+  $('extra').hidden = !open;
+}
+
+function resetFilters() {
+  for (const id of Object.values(filters)) $(id).value = id === 'sort' ? 'newest' : '';
+  offset = 0;
+}
+
+function queryParams() {
+  const params = new URLSearchParams();
+  for (const [name,id] of Object.entries(filters)) {
+    const value = $(id).value.trim();
+    if (value && (name !== 'sort' || value !== 'newest') && (name !== 'scope' || isAgent())) params.set(name,value);
+  }
+  return params;
+}
+
+function renderList(items, total) {
+  $('count').textContent = total > pageSize ? (offset+1)+'–'+(offset+items.length)+' of '+total : total+' '+(total===1?'ticket':'tickets');
+  $('pages').hidden = total <= pageSize;
+  $('prev').disabled = offset === 0;
+  $('next').disabled = offset + pageSize >= total;
+  $('page').textContent = 'Page '+(offset/pageSize+1)+' of '+Math.ceil(total/pageSize);
+  if (!items.some(t => t.id === active)) active = items[0]?.id;
   $('list').replaceChildren();
-  for(const t of rows){
-    const btn=element('button',undefined,'entry');
-    btn.setAttribute('aria-pressed',String(t.id===active));
-    const who=element('small','#'+t.id+'  ·  '+person(t.author));
-    const priority=element('small','',t.priority);
+  for (const t of items) {
+    const btn = button(undefined, '', event => {
+      notify();
+      if (active !== t.id) {
+        active = t.id;
+        selectTicket();
+      }
+      if (mobile() || !event.detail) showDetail();
+      else if ($('detail').getBoundingClientRect().top < 0) $('detail').scrollIntoView();
+    }, 'entry');
+    btn.dataset.id = t.id;
+    btn.setAttribute('aria-controls','detail');
+    btn.onkeydown = event => {
+      const row = {ArrowDown:btn.nextElementSibling, ArrowUp:btn.previousElementSibling,
+                   Home:$('list').firstElementChild, End:$('list').lastElementChild}[event.key];
+      if (!row) return;
+      event.preventDefault();
+      row.focus();
+    };
+    const who = element('small','#'+t.id+'  ·  '+person(t.author));
+    const priority = element('small','',t.priority);
     priority.append(element('span','','dot'),priorities[t.priority]);
     btn.append(line(who,label(t)),element('b',t.title),line(priority,element('small',sla(t),t.sla)));
-    btn.onclick=()=>{notify();active=t.id;select().then(()=>{if(innerWidth<850)$('detail').scrollIntoView();});};
     $('list').append(btn);
   }
-  if(!rows.length)$('list').append(element('p','No tickets found','empty'));
+  if (!items.length) panel($('list'), 'No tickets found');
 }
-function renderTicket(t){
-  const view=$('detail');
-  view.replaceChildren(line(element('small','Ticket #'+t.id+'  ·  Version '+t.version),label(t)),element('h2',t.title));
-  const fields=element('div',undefined,'fields');
-  for(const [name,value] of [['Customer',person(t.author)],['Agent',person(t.assignee)],['Priority',priorities[t.priority]],['First reply',sla(t)]]){
-    const col=element('div');
+
+function showDetail() {
+  $('detail').focus({preventScroll:true});
+  $('detail').scrollIntoView({block:'start'});
+}
+
+async function selectTicket() {
+  detailRequest?.abort();
+  detailRequest = new AbortController();
+  const {signal} = detailRequest;
+  $('detail').inert = false;
+  for (const entry of $('list').querySelectorAll('button')) {
+    const selected = entry.dataset.id === String(active);
+    entry.setAttribute('aria-pressed', String(selected));
+    if (selected) {
+      // Keep the row visible without moving the document or stealing input focus.
+      const bounds = $('list').getBoundingClientRect();
+      const row = entry.getBoundingClientRect();
+      if (row.top < bounds.top) $('list').scrollTop += row.top - bounds.top;
+      if (row.bottom > bounds.bottom) $('list').scrollTop += row.bottom - bounds.bottom;
+    }
+  }
+  if (!active) return panel($('detail'), 'Try another filter or clear your search.');
+  panel($('detail'), 'Loading ticket…');
+  try {
+    const t = await request('tickets/'+active, null, signal);
+    if (!signal.aborted) renderTicket(t);
+  } catch (e) {
+    if (!signal.aborted) panel($('detail'), e.message, 'retryDetail', selectTicket);
+  }
+}
+
+async function refresh() {
+  clearTimeout(searchTimer);
+  queueRequest?.abort();
+  detailRequest?.abort();
+  queueRequest = new AbortController();
+  const {signal} = queueRequest;
+  $('detail').inert = false;
+  const params = queryParams();
+  $('clear').hidden = !params.size;
+  const n = ['scope','priority','sla'].filter(key => params.has(key)).length;
+  $('filters').querySelector('span').textContent = n ? 'Filters ('+n+')' : 'Filters';
+  params.set('limit',pageSize);
+  params.set('offset',offset);
+  $('pages').hidden = true;
+  $('count').textContent = '';
+  panel($('list'), 'Loading queue…');
+  $('detail').replaceChildren();
+  try {
+    const data = await request('queue?'+params, null, signal);
+    if (signal.aborted) return;
+    if (offset > 0 && offset >= data.total) {
+      offset = Math.max(0, Math.ceil(data.total/pageSize)-1)*pageSize;
+      return refresh();
+    }
+    for (const btn of $('metrics').children) {
+      btn.querySelector('strong').textContent = data.stats[btn.dataset.metric];
+    }
+    renderList(data.items, data.total);
+    await selectTicket();
+  } catch (e) {
+    if (!signal.aborted) panel($('list'), e.message, 'retryQueue', refresh);
+  }
+}
+
+function applyFilters() {
+  notify();
+  offset = 0;
+  refresh();
+}
+
+function switchProfile() {
+  notify();
+  active = null;
+  resetFilters();
+  expandFilters(false);
+  $('new').hidden = isAgent();
+  $('scopeLabel').hidden = !isAgent();
+  $('avatar').textContent = person(user())[0];
+  for (const value of $('metrics').querySelectorAll('strong')) value.textContent = '–';
+  refresh();
+}
+
+function renderTicket(t) {
+  const view = $('detail');
+  const back = button('↑ Back to queue', 'back', () => {
+    $('list').querySelector('[aria-pressed=true]')?.focus();
+    $('queue').scrollIntoView();
+  }, 'link');
+  view.replaceChildren(back,line(element('small','Ticket #'+t.id+'  ·  Version '+t.version),label(t)),element('h2',t.title));
+  const fields = element('div',undefined,'fields');
+  for (const [name,value] of [['Customer',person(t.author)],['Agent',person(t.assignee)],['Priority',priorities[t.priority]],['First reply',sla(t)]]) {
+    const col = element('div');
     col.append(element('small',name),element('b',value,name==='First reply'?t.sla:''));
     fields.append(col);
   }
-  const history=element('ol');history.id='history';
-  for(const event of t.history){
-    const li=element('li'),date=displayTime(event.happened_at);
-    if(event.message){
-      li.className=event.kind==='reply'?'bubble agent':'bubble';
+  const history = element('ol');
+  history.id = 'history';
+  history.setAttribute('aria-label','Ticket history');
+  let answered = false;
+  for (const event of t.history) {
+    const li = element('li'), date = displayTime(event.happened_at);
+    if (event.kind === 'reply') answered = true;
+    if (event.kind === 'comment') answered = false;
+    if (event.message) {
+      li.className = event.kind==='reply' ? 'bubble agent' : 'bubble';
       li.append(line(element('h3',person(event.actor)),element('small',date)),element('p',event.message));
-    }else li.append(element('small',person(event.actor)+' '+kinds[event.kind]+' · '+date));
+    } else {
+      const action = event.kind==='transfer' ? 'transferred the ticket to '+person(event.target) : kinds[event.kind];
+      li.append(element('small',person(event.actor)+' '+action+' · '+date));
+    }
     history.append(li);
   }
-  const controls=element('div',undefined,'controls');
   view.append(fields,history);
-  function button(text,kind,primary=true){
-    const btn=element('button',text,primary?'primary':'');
-    btn.id=kind;btn.onclick=()=>act(t,kind);controls.append(btn);
+  const controls = element('div',undefined,'controls');
+  const key = user() + '/' + t.id;
+  const action = (text,kind,primary=true) => button(text,kind,() => act(t,kind,key),primary?'primary':'');
+  if (isAgent() && t.state==='new') controls.append(action('Claim ticket','claim'));
+  const owned = t.assignee===user() && t.state==='working';
+  const canComment = t.author===user() && ['new','working'].includes(t.state);
+  if (owned || canComment) {
+    const input = element('textarea');
+    input.rows = 3;
+    input.id = owned ? 'answer' : 'commentText';
+    input.maxLength = 1000;
+    input.placeholder = owned ? 'Write a reply to the customer' : 'Add details for the support team';
+    input.setAttribute('aria-label',owned ? 'Reply to customer' : 'Comment');
+    input.value = drafts.get(key) || '';
+    input.oninput = () => {
+      if (input.value) drafts.set(key,input.value);
+      else drafts.delete(key);
+    };
+    view.append(input);
+    controls.append(owned ? action('Send reply','reply') : action('Add comment','comment'));
+    if (owned && answered) controls.append(action('Resolve','resolve',false));
   }
-  if(isAgent()&&t.state==='new')button('Claim ticket','claim');
-  if(t.assignee===$('user').value&&t.state==='working'){
-    const reply=element('textarea');reply.rows=3;reply.id='answer';reply.maxLength=1000;
-    reply.placeholder='Write a reply to the customer';reply.setAttribute('aria-label','Reply to customer');
-    reply.style.marginBottom='12px';view.append(reply);
-    button('Send reply','reply');
-    if(t.first_response!==null)button('Resolve','resolve',false);
+  if (t.author===user() && t.state==='resolved') {
+    controls.append(action('Accept resolution','close'),action('Reopen','reopen',false));
   }
-  if(!isAgent()&&t.state==='resolved'){
-    button('Accept resolution','close');button('Reopen','reopen',false);
+  if (controls.childElementCount) view.append(controls);
+  if (owned) {
+    const target = element('select');
+    target.id = 'target';
+    for (const [id,[name,role]] of Object.entries(profiles)) {
+      if (role==='agent' && id!==user()) target.add(new Option(name,id));
+    }
+    if (target.length) {
+      const caption = element('label','Transfer to');
+      caption.htmlFor = 'target';
+      const transfer = line(caption,target,action('Transfer','transfer',false));
+      transfer.classList.add('transfer');
+      view.append(transfer);
+    }
   }
-  view.append(controls);
+  view.inert = pending.has(key);
 }
-async function select(){
-  const turn=++revision; renderList();
-  if(!active)return $('detail').replaceChildren(element('p','Choose another status or create a ticket.','empty'));
-  try{
-    const t=await request('tickets/'+active);
-    if(turn===revision) renderTicket(t);
-  }catch(e){if(turn===revision)notify(e.message,true);}
-}
-async function refresh(){
-  const turn=++revision;
-  $('new').hidden=isAgent();$('avatar').textContent=person($('user').value)[0];
-  $('detail').replaceChildren();$('list').replaceChildren();$('metrics').replaceChildren();
-  try{
-    const data=await request('tickets');
-    if(turn!==revision)return;
-    tickets=data;metrics();await select();
-  }catch(e){if(turn===revision)notify(e.message,true);}
-}
-async function act(t,kind){
-  const data={kind,version:t.version};
-  if(kind==='reply'){
-    data.message=$('answer').value.trim();
-    if(!data.message)return notify('Enter a reply before sending.',true);
+
+async function act(t,kind,key) {
+  if (pending.has(key)) return;
+  const data = {kind,version:t.version};
+  const actor = user();
+  if (kind==='transfer') data.target = $('target').value;
+  if (kind==='reply' || kind==='comment') {
+    const input = $(kind==='reply'?'answer':'commentText');
+    data.message = input.value.trim();
+    if (!data.message) {
+      input.focus();
+      return notify('Enter a '+kind+' before sending.', true);
+    }
   }
-  $('detail').inert=true;
-  try{
+  pending.add(key);
+  $('detail').inert = true;
+  let error;
+  try {
     await request('tickets/'+t.id+'/actions',data);
-    notify('Changes saved.');
-    await refresh();
-  }catch(e){notify(e.message,true);if(e.code==='stale')await refresh();}
-  finally{$('detail').inert=false;}
-}
-$('new').onclick=()=>{$('create').reset();$('error').textContent='';$('modal').showModal();};
-$('exit').onclick=()=>$('modal').close();
-$('create').onsubmit=async e=>{
-  e.preventDefault();$('submit').disabled=true;
-  try{
-    const t=await request('tickets',{title:$('title').value,priority:$('priority').value,message:$('message').value});
-    $('modal').close();$('filter').value='';active=t.id;notify('Ticket created.');await refresh();
-  }catch(e){$('error').textContent=e.message;}
-  finally{$('submit').disabled=false;}
-};
-$('refresh').onclick=()=>{notify();refresh();};
-$('filter').onchange=()=>{notify();select();};
-$('user').onchange=()=>{notify();$('filter').value='';active=null;refresh();};
-async function init(){
-  profiles=(await request('catalog')).users;
-  for(const [key,[name,role]] of Object.entries(profiles)){
-    $('user').add(new Option(name+' · '+(role==='agent'?'Agent':'Customer'),key));
+    if (data.message) drafts.delete(key);
+  } catch (e) {
+    error = e;
+  } finally {
+    pending.delete(key);
   }
-  $('user').value='mark';await refresh();
+  if (actor !== user()) return;
+  const stillSelected = active === t.id;
+  if (stillSelected) {
+    $('detail').inert = false;
+    notify(error ? error.message : 'Changes saved.', Boolean(error));
+  }
+  if (!error || error.code==='stale') {
+    const loading = refresh();
+    const currentQueue = queueRequest;
+    await loading;
+    if (stillSelected && !currentQueue.signal.aborted && user()===actor &&
+        document.activeElement === document.body) {
+      $(active ? 'detail' : 'queueTitle').focus({preventScroll:true});
+    }
+  }
 }
-init().catch(e=>notify(e.message,true));
+
+function pageBy(delta) {
+  offset += delta * pageSize;
+  notify();
+  refresh();
+  $('queueTitle').focus();
+}
+
+$('new').onclick = () => {
+  $('create').reset();
+  $('error').textContent = '';
+  $('modal').showModal();
+};
+$('exit').onclick = () => $('modal').close();
+$('modal').oncancel = e => { if ($('submit').disabled) e.preventDefault(); };
+$('create').onsubmit = async e => {
+  e.preventDefault();
+  const data = {title:$('title').value,priority:$('priority').value,message:$('message').value};
+  const fields = Array.from(e.currentTarget.elements);
+  for (const field of fields) field.disabled = true;
+  try {
+    const t = await request('tickets',data);
+    $('modal').close();
+    resetFilters();
+    expandFilters(false);
+    active = t.id;
+    notify('Ticket created.');
+    const loading = refresh();
+    const currentQueue = queueRequest;
+    loading.then(() => {
+      if (!currentQueue.signal.aborted && mobile() && active === t.id) showDetail();
+    });
+  } catch (e) {
+    $('error').textContent = e.message;
+  } finally {
+    for (const field of fields) field.disabled = false;
+  }
+};
+
+$('refresh').onclick = async () => {
+  notify();
+  if (!profiles) return init();
+  const loading = refresh();
+  const currentQueue = queueRequest;
+  await loading;
+  if (!mobile() && !currentQueue.signal.aborted && document.activeElement === $('refresh')) {
+    $('list').querySelector('[aria-pressed=true]')?.scrollIntoView({block:'nearest'});
+  }
+};
+$('filters').onclick = () => expandFilters($('extra').hidden);
+$('clear').onclick = () => {
+  resetFilters();
+  expandFilters(false);
+  $('search').focus();
+  applyFilters();
+};
+$('prev').onclick = () => pageBy(-1);
+$('next').onclick = () => pageBy(1);
+$('search').oninput = () => {
+  clearTimeout(searchTimer);
+  searchTimer = setTimeout(applyFilters,250);
+};
+$('search').onkeydown = event => {
+  if (event.key === 'Enter' && !event.isComposing) applyFilters();
+};
+for (const select of $('queue').querySelectorAll('select')) select.onchange = applyFilters;
+$('user').onchange = switchProfile;
+
+async function init() {
+  $('refresh').disabled = true;
+  $('queue').inert = true;
+  panel($('list'),'Loading profiles…');
+  try {
+    const catalog = await request('catalog');
+    profiles = catalog.users;
+    for (const [key,[name,role]] of Object.entries(profiles)) {
+      $('user').add(new Option(name+' · '+(role==='agent'?'Agent':'Customer'),key));
+    }
+    for (const key of ['normal','urgent','low']) {
+      const minutes = catalog.limits[key];
+      const duration = minutes >= 120 && minutes%60===0 ? minutes/60+' hours' : minutes+' min';
+      $('priority').add(new Option(priorities[key]+' · '+duration,key));
+    }
+    $('user').value = 'mark';
+    $('user').disabled = false;
+    $('queue').inert = false;
+    buildMetrics();
+    switchProfile();
+  } catch (e) {
+    panel($('list'),'Profiles unavailable. Use Refresh to try again.');
+  } finally {
+    $('refresh').disabled = false;
+  }
+}
+init();

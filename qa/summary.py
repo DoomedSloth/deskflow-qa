@@ -1,31 +1,40 @@
 """Create a GitHub Actions summary from the reports in each job's artifacts folder."""
-import json
 from pathlib import Path
-from xml.etree import ElementTree as ET
+from qa.results import INVALID, load
 
 
 def metrics(folder):
-    def read(name):
-        return json.loads((folder / name).read_text(encoding="utf-8"))
-
-    if (folder / "pytest.xml").is_file():
-        cases = ET.parse(folder / "pytest.xml").findall(".//testcase")
+    reports = {}
+    for name in ("run.json", "pytest.xml", "coverage.json", "baseline.xml", "collection.json", "browser.json"):
+        if (folder / name).is_file():
+            try:
+                reports[name] = load(folder / name)
+            except INVALID as exc:
+                yield name, f"Invalid result — {exc}"
+    if "run.json" in reports:
+        for name, stage in reports["run.json"].get("stages", {}).items():
+            if stage["status"] != "not requested":
+                yield f"Stage · {name}", f"{stage['status']} ({stage['duration_ms']} ms)"
+    if "pytest.xml" in reports:
+        cases = reports["pytest.xml"]
         passed = sum(not any(c.tag in {"failure", "error", "skipped"} for c in case)
                      for case in cases)
         yield "pytest", f"{passed} of {len(cases)} passed"
-    if (folder / "coverage.json").is_file():
-        totals = read("coverage.json")["totals"]
+    if "coverage.json" in reports:
+        totals = reports["coverage.json"]["totals"]
         yield "Lines covered in desk", f"{totals['covered_lines']} of {totals['num_statements']}"
         yield "Branches covered in desk", f"{totals['covered_branches']} of {totals['num_branches']}"
-    if (folder / "baseline.xml").is_file():
-        baseline = ET.parse(folder / "baseline.xml")
-        failed = len(baseline.findall(".//failure"))
-        count = len(baseline.findall(".//testcase"))
+    if "baseline.xml" in reports:
+        baseline = reports["baseline.xml"]
+        failed = sum(case.find("failure") is not None for case in baseline)
+        count = len(baseline)
         yield "Seeded RC1 copy", f"Failures — {failed} of {count} (4 expected)"
-    if (folder / "collection.json").is_file():
-        yield "HTTPX collection", f"Requests verified — {len(read('collection.json'))}"
-    if (folder / "browser.json").is_file():
-        items = read("browser.json")["items"]
+    if "collection.json" in reports:
+        rows = reports["collection.json"]
+        passed = sum(row.get("result", "passed") == "passed" for row in rows)
+        yield "HTTPX collection", f"{passed} of {len(rows)} passed"
+    if "browser.json" in reports:
+        items = reports["browser.json"]["items"]
         passed = sum(item["status"] == "passed" for item in items)
         yield "Playwright", f"{passed} of {len(items)} passed"
 
