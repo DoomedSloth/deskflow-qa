@@ -17,24 +17,14 @@ DeskFlow is a small support app with a full-stack test suite. Customers open tic
 
 In [test_parallel_claim](tests/test_concurrent.py), two threads wait at a barrier and submit requests with the same ticket version. Either agent can win. The diagram shows one valid outcome.
 
-```mermaid
-sequenceDiagram
-    participant M as Mark
-    participant N as Nina
-    participant A as API
-    participant D as SQLite
-    par Concurrent requests
-        M->>A: Claim, version 1
-    and
-        N->>A: Claim, version 1
-    end
-    A->>D: Assign Mark and record the claim
-    D-->>A: Version 2
-    A-->>M: 200 OK
-    A->>D: Read the version for Nina's request
-    D-->>A: Version 2
-    A-->>N: 409 stale
-```
+<div align="center">
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/concurrency-dark-v2.svg">
+  <img src="docs/concurrency-light-v2.svg" alt="Concurrent ticket claim sequence: Mark and Nina claim version 1, Mark wins, Nina receives a stale response">
+</picture>
+
+</div>
 
 In each of **25 rounds**, the test checks both responses against SQLite. The successful agent must own the ticket, the version must be 2, and the history must contain exactly one claim by that agent. [Browser test U06](tests/ui/desk.spec.js) checks that the other agent sees a conflict message and the updated assignment.
 

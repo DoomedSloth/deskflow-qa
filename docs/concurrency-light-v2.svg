@@ -1,0 +1,62 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="820" height="320" viewBox="0 0 820 320" role="img" aria-labelledby="title desc">
+  <title id="title">Concurrent ticket claim flow</title>
+  <desc id="desc">Mark and Nina simultaneously submit a claim for version 1. Mark wins, and Nina receives a stale response after SQLite assigns version 2.</desc>
+  <rect width="820" height="320" rx="18" fill="#f7f8fb"/>
+  <g fill="#24253b" font-family="Segoe UI, Arial, sans-serif" text-anchor="middle">
+    <text x="120" y="46" font-size="18" font-weight="650">Mark</text>
+    <text x="300" y="46" font-size="18" font-weight="650">Nina</text>
+    <text x="500" y="46" font-size="18" font-weight="650">API</text>
+    <text x="700" y="46" font-size="18" font-weight="650">SQLite</text>
+  </g>
+  <g stroke="#aeb3c2" stroke-width="2">
+    <line x1="120" y1="62" x2="120" y2="276"/>
+    <line x1="300" y1="62" x2="300" y2="276"/>
+    <line x1="500" y1="62" x2="500" y2="276"/>
+    <line x1="700" y1="62" x2="700" y2="276"/>
+  </g>
+  <g fill="#5944ba" stroke="#5944ba" stroke-width="2" marker-end="url(#arrow)">
+    <line x1="120" y1="90" x2="500" y2="90"/>
+    <line x1="300" y1="126" x2="500" y2="126"/>
+  </g>
+  <g fill="#656a80" font-family="Segoe UI, Arial, sans-serif" font-size="14" text-anchor="middle">
+    <rect x="270" y="74" width="80" height="32" rx="16" fill="#eeeafd"/>
+    <text x="310" y="95" fill="#5944ba" font-weight="650">Parallel</text>
+    <text x="410" y="82" fill="#656a80">Mark wins</text>
+  </g>
+  <g fill="#5944ba" stroke="#5944ba" stroke-width="2" marker-end="url(#arrow)">
+    <line x1="500" y1="156" x2="700" y2="156"/>
+  </g>
+  <g fill="#656a80" font-family="Segoe UI, Arial, sans-serif" font-size="14" text-anchor="middle">
+    <rect x="553" y="140" width="94" height="32" rx="16" fill="#f0f1f5"/>
+    <text x="600" y="161" fill="#656a80">Assign + claim</text>
+  </g>
+  <g fill="#656a80" stroke="#656a80" stroke-width="2" marker-end="url(#arrow-back)">
+    <line x1="700" y1="190" x2="500" y2="190"/>
+  </g>
+  <g fill="#656a80" font-family="Segoe UI, Arial, sans-serif" font-size="14" text-anchor="middle">
+    <rect x="553" y="174" width="94" height="32" rx="16" fill="#f0f1f5"/>
+    <text x="600" y="195" fill="#656a80">Version 2</text>
+  </g>
+  <g fill="#656a80" stroke="#656a80" stroke-width="2" marker-end="url(#arrow-back)">
+    <line x1="500" y1="224" x2="120" y2="224"/>
+  </g>
+  <g fill="#656a80" font-family="Segoe UI, Arial, sans-serif" font-size="14" text-anchor="middle">
+    <rect x="270" y="208" width="110" height="32" rx="16" fill="#dff5e9"/>
+    <text x="325" y="229" fill="#146247" font-weight="650">200 OK</text>
+  </g>
+  <g fill="#656a80" stroke="#656a80" stroke-width="2" marker-end="url(#arrow-back)">
+    <line x1="500" y1="258" x2="300" y2="258"/>
+  </g>
+  <g fill="#656a80" font-family="Segoe UI, Arial, sans-serif" font-size="14" text-anchor="middle">
+    <rect x="356" y="242" width="88" height="32" rx="16" fill="#ffe5df"/>
+    <text x="400" y="263" fill="#982d21" font-weight="650">409 stale</text>
+  </g>
+  <defs>
+    <marker id="arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto" markerUnits="strokeWidth">
+      <path d="M0,0 L8,4 L0,8 z" fill="#5944ba"/>
+    </marker>
+    <marker id="arrow-back" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto" markerUnits="strokeWidth">
+      <path d="M0,0 L8,4 L0,8 z" fill="#656a80"/>
+    </marker>
+  </defs>
+</svg>
