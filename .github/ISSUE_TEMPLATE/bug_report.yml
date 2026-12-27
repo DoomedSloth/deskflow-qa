@@ -1,0 +1,50 @@
+name: DeskFlow bug report
+description: Describe how the actual result differs from the expected behavior
+title: "[Bug] "
+body:
+  - type: markdown
+    attributes:
+      value: Use demo data. Remove private paths, tokens and real customer messages from any logs.
+  - type: dropdown
+    id: area
+    attributes:
+      label: Where did the problem occur?
+      options:
+        - REST API
+        - Web interface
+        - Database
+        - Setup or automated tests
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: Version and environment
+      placeholder: Commit, operating system, Python or browser version
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: Include the profile, initial ticket status and version, then list each action in order.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected result
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: Actual result
+      description: Include the HTTP status, current ticket state and history entry if relevant.
+    validations:
+      required: true
+  - type: input
+    id: evidence
+    attributes:
+      label: Related test or GitHub Actions run
+      placeholder: tests/test_concurrent.py::test_parallel_claim

@@ -1,0 +1,349 @@
+{
+  "info": {
+    "name": "DeskFlow | Ticket lifecycle",
+    "description": "Run the collection in order against a local server. Each run creates a new ticket ID.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "base",
+      "value": "http://127.0.0.1:8774"
+    }
+  ],
+  "item": [
+    {
+      "name": "01 · Create a ticket",
+      "request": {
+        "method": "POST",
+        "url": "{{base}}/api/tickets",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "X-User",
+            "value": "ira"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"title\": \"Export failed\",\n  \"priority\": \"urgent\",\n  \"message\": \"The report will not download.\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
+              "const data = pm.response.json();",
+              "pm.collectionVariables.set(\"id\", String(data.id));",
+              "pm.test(\"state\", () => pm.expect(data.state).to.eql(\"new\"));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "02 · Reject access by another customer",
+      "request": {
+        "method": "GET",
+        "url": "{{base}}/api/tickets/{{id}}",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "X-User",
+            "value": "oleg"
+          }
+        ]
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 403\", () => pm.response.to.have.status(403));",
+              "const data = pm.response.json();",
+              "pm.test(\"code\", () => pm.expect(data.code).to.eql(\"access\"));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "03 · Claim the ticket",
+      "request": {
+        "method": "POST",
+        "url": "{{base}}/api/tickets/{{id}}/actions",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "X-User",
+            "value": "mark"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"kind\": \"claim\",\n  \"version\": 1\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "const data = pm.response.json();",
+              "pm.test(\"version\", () => pm.expect(data.version).to.eql(2));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "04 · Reject a stale version",
+      "request": {
+        "method": "POST",
+        "url": "{{base}}/api/tickets/{{id}}/actions",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "X-User",
+            "value": "nina"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"kind\": \"claim\",\n  \"version\": 1\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 409\", () => pm.response.to.have.status(409));",
+              "const data = pm.response.json();",
+              "pm.test(\"code\", () => pm.expect(data.code).to.eql(\"stale\"));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "05 · Reject resolution before a reply",
+      "request": {
+        "method": "POST",
+        "url": "{{base}}/api/tickets/{{id}}/actions",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "X-User",
+            "value": "mark"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"kind\": \"resolve\",\n  \"version\": 2\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 409\", () => pm.response.to.have.status(409));",
+              "const data = pm.response.json();",
+              "pm.test(\"code\", () => pm.expect(data.code).to.eql(\"answer\"));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "06 · Send the first reply",
+      "request": {
+        "method": "POST",
+        "url": "{{base}}/api/tickets/{{id}}/actions",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "X-User",
+            "value": "mark"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"kind\": \"reply\",\n  \"version\": 2,\n  \"message\": \"Your file is ready.\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "const data = pm.response.json();",
+              "pm.test(\"version\", () => pm.expect(data.version).to.eql(3));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "07 · Resolve the ticket",
+      "request": {
+        "method": "POST",
+        "url": "{{base}}/api/tickets/{{id}}/actions",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "X-User",
+            "value": "mark"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"kind\": \"resolve\",\n  \"version\": 3\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "const data = pm.response.json();",
+              "pm.test(\"state\", () => pm.expect(data.state).to.eql(\"resolved\"));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "08 · Accept the resolution",
+      "request": {
+        "method": "POST",
+        "url": "{{base}}/api/tickets/{{id}}/actions",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "X-User",
+            "value": "ira"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"kind\": \"close\",\n  \"version\": 4\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "const data = pm.response.json();",
+              "pm.test(\"state\", () => pm.expect(data.state).to.eql(\"closed\"));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "09 · Verify all five events",
+      "request": {
+        "method": "GET",
+        "url": "{{base}}/api/tickets/{{id}}",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "X-User",
+            "value": "ira"
+          }
+        ]
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "const data = pm.response.json();",
+              "pm.test(\"history.length\", () => pm.expect(data.history.length).to.eql(5));"
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

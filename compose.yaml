@@ -1,0 +1,9 @@
+services:
+  deskflow:
+    build: .
+    ports:
+      - "127.0.0.1:8774:8774"
+    volumes:
+      - db:/data
+volumes:
+  db: {}

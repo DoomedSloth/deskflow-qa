@@ -1,0 +1,56 @@
+[
+  {
+    "step": "01 · Create a ticket",
+    "status": 201,
+    "field": "state",
+    "actual": "new"
+  },
+  {
+    "step": "02 · Reject access by another customer",
+    "status": 403,
+    "field": "code",
+    "actual": "access"
+  },
+  {
+    "step": "03 · Claim the ticket",
+    "status": 200,
+    "field": "version",
+    "actual": 2
+  },
+  {
+    "step": "04 · Reject a stale version",
+    "status": 409,
+    "field": "code",
+    "actual": "stale"
+  },
+  {
+    "step": "05 · Reject resolution before a reply",
+    "status": 409,
+    "field": "code",
+    "actual": "answer"
+  },
+  {
+    "step": "06 · Send the first reply",
+    "status": 200,
+    "field": "version",
+    "actual": 3
+  },
+  {
+    "step": "07 · Resolve the ticket",
+    "status": 200,
+    "field": "state",
+    "actual": "resolved"
+  },
+  {
+    "step": "08 · Accept the resolution",
+    "status": 200,
+    "field": "state",
+    "actual": "closed"
+  },
+  {
+    "step": "09 · Verify all five events",
+    "status": 200,
+    "field": "history.length",
+    "actual": 5
+  }
+]

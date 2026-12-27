@@ -1,0 +1,17 @@
+{
+  "started": "2026-12-27T08:50:41.007317+00:00",
+  "python": "3.12.14",
+  "platform": "Windows",
+  "packages": {
+    "pytest": "8.4.2",
+    "pytest-cov": "7.0.0",
+    "fastapi": "0.118.0",
+    "httpx": "0.28.1",
+    "starlette": "0.48.0",
+    "anyio": "4.12.1",
+    "uvicorn": "0.37.0",
+    "pydantic": "2.11.9"
+  },
+  "baseline": true,
+  "ui": true
+}

@@ -1,0 +1,63 @@
+{
+  "runner": "Playwright 1.62.1",
+  "date": "2026-12-27T08:51:02.960Z",
+  "status": "passed",
+  "items": [
+    {
+      "id": "U01",
+      "title": "Filter the support queue",
+      "status": "passed",
+      "duration_ms": 372,
+      "browser": "159.0.8154.113"
+    },
+    {
+      "id": "U02",
+      "title": "Create a ticket and reload the page",
+      "status": "passed",
+      "duration_ms": 568,
+      "browser": "159.0.8154.113"
+    },
+    {
+      "id": "U03",
+      "title": "Accept a resolution from start to finish",
+      "status": "passed",
+      "duration_ms": 1041,
+      "browser": "159.0.8154.113"
+    },
+    {
+      "id": "U04",
+      "title": "Prevent another agent from replying",
+      "status": "passed",
+      "duration_ms": 309,
+      "browser": "159.0.8154.113"
+    },
+    {
+      "id": "U05",
+      "title": "Reopen a resolved ticket",
+      "status": "passed",
+      "duration_ms": 413,
+      "browser": "159.0.8154.113"
+    },
+    {
+      "id": "U06",
+      "title": "Refresh a stale ticket after a claim conflict",
+      "status": "passed",
+      "duration_ms": 632,
+      "browser": "159.0.8154.113"
+    },
+    {
+      "id": "U07",
+      "title": "Reject a blank reply",
+      "status": "passed",
+      "duration_ms": 260,
+      "browser": "159.0.8154.113"
+    },
+    {
+      "id": "U08",
+      "title": "Create a ticket at a viewport width of 390 px",
+      "status": "passed",
+      "duration_ms": 416,
+      "browser": "159.0.8154.113"
+    }
+  ]
+}

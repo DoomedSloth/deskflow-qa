@@ -1,0 +1,7 @@
+*
+!requirements.txt
+!start.py
+!desk/
+!desk/**
+**/__pycache__/
+**/*.pyc

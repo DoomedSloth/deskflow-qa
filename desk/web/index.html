@@ -1,0 +1,19 @@
+<!doctype html><html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>DeskFlow · Support</title>
+<link rel="icon" href="data:,"><link rel="stylesheet" href="/assets/style.css"><script defer src="/assets/app.js"></script>
+</head><body>
+<header><div class="wrap line"><div class="logo"><svg width="33" height="33" viewBox="0 0 36 36" aria-hidden="true"><rect width="36" height="36" rx="11" fill="#ffb684"/><path d="M8 11h20v5H14v10H8zm10 9h10v5H18z" fill="#232137"/></svg>DeskFlow</div>
+<label><span id="avatar"></span><select id="user" aria-label="Profile"></select></label></div></header>
+<main class="wrap"><div class="line heading"><h1>Tickets</h1><div class="line"><button id="refresh" aria-label="Refresh">↻ Refresh</button><button id="new" class="primary" hidden>＋ New ticket</button></div></div>
+<div class="metrics" id="metrics"></div>
+<div id="status" role="status" hidden></div>
+<div class="grid"><section><div class="line cap"><h2>Queue</h2><select aria-label="Filter" id="filter"><option value="">All statuses</option><option value="new">New</option><option value="working">In progress</option><option value="resolved">Resolved</option><option value="closed">Closed</option></select></div>
+<div id="list"></div></section><section id="detail"></section></div></main>
+<footer class="wrap line"><span>DeskFlow · Demo workspace</span><a href="/openapi.json">OpenAPI ↗</a></footer>
+<dialog id="modal"><form id="create" class="stack">
+<div class="line"><h2>New ticket</h2><button id="exit" type="button" aria-label="Close form">×</button></div>
+<label>Subject<input id="title" required minlength="3" maxlength="80"></label>
+<label>Priority<select id="priority"><option value="normal">Normal · 60 min</option><option value="urgent">Urgent · 15 min</option><option value="low">Low · 4 hours</option></select></label>
+<label>Description<textarea id="message" rows="4" required maxlength="1000"></textarea></label>
+<div role="alert" id="error"></div><button class="primary" id="submit">Submit ticket</button>
+</form></dialog></body></html>

@@ -1,0 +1,8 @@
+{
+  "name":"deskflow-qa",
+  "version":"1.0.0",
+  "private":true,
+  "scripts":{"test":"python -m qa.browser"},
+  "devDependencies":{"playwright":"1.62.1"},
+  "engines":{"node":">=20"}
+}

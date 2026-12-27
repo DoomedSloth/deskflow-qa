@@ -1,0 +1,50 @@
+[
+  {
+    "id": "DF-01",
+    "severity": "High",
+    "title": "A reply exactly at the deadline is marked late",
+    "test": "test_first_response_boundary[on-time]",
+    "steps": "Create an urgent ticket at 10:00:00 and reply at 10:15:00.",
+    "expected": "The first response meets the 15-minute SLA (met).",
+    "actual": "The response is marked late at exactly 15 minutes.",
+    "fix": "Include the deadline in the allowed interval.",
+    "fixed": "first <= due",
+    "baseline": "first < due"
+  },
+  {
+    "id": "DF-02",
+    "severity": "High",
+    "title": "An agent can resolve a ticket without replying",
+    "test": "test_cannot_resolve_without_reply",
+    "steps": "Claim a new ticket, then send a resolve action through the API.",
+    "expected": "HTTP 409 with code answer. The ticket stays in progress.",
+    "actual": "HTTP 200. The ticket moves to resolved without a reply.",
+    "fix": "Check that a first reply exists before allowing resolution.",
+    "fixed": "require(ticket[\"first_response\"] is not None, 409",
+    "baseline": "require(ticket[\"assignee\"] is not None, 409"
+  },
+  {
+    "id": "DF-03",
+    "severity": "High",
+    "title": "A follow-up overwrites the first response time",
+    "test": "test_second_reply_does_not_reset_sla",
+    "steps": "Reply to a normal-priority ticket after 30 minutes. Send a second reply after the one-hour deadline.",
+    "expected": "The original timestamp stays unchanged and the SLA result remains met.",
+    "actual": "The second reply replaces the first response time.",
+    "fix": "Record the first response time only once.",
+    "fixed": "if kind == \"reply\" and ticket[\"first_response\"] is None:",
+    "baseline": "if kind == \"reply\":"
+  },
+  {
+    "id": "DF-04",
+    "severity": "Medium",
+    "title": "Reopening a ticket clears its assignee",
+    "test": "test_reopen_preserves_history",
+    "steps": "Claim a ticket, reply and resolve it. Reopen it as the customer.",
+    "expected": "The same agent remains assigned.",
+    "actual": "The ticket loses its assignee and no agent can reply.",
+    "fix": "Keep the assigned agent when the ticket returns to working.",
+    "fixed": "if kind == \"claim\":\n        new[\"assignee\"] = actor",
+    "baseline": "if kind == \"claim\":\n        new[\"assignee\"] = actor\n    if kind == \"reopen\":\n        new[\"assignee\"] = None"
+  }
+]
