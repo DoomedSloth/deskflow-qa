@@ -69,7 +69,9 @@ test('U06 Refresh a stale ticket after a claim conflict',async({page:p,browser})
   } finally {await second.close();}
 });
 test('U07 Reject a blank reply',async({page:p})=>{
+  await profile(p,'mark','Attachment will not open');
   await p.locator('#filter').selectOption('working');
+  await expect(p.locator('#answer')).toBeVisible();
   await p.locator('#answer').fill('   ');
   await p.locator('#reply').click();
   await expect(p.locator('#status')).toContainText('Enter a reply');
