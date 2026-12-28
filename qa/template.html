@@ -36,11 +36,17 @@ footer{padding:24px 0;border-top:1px solid #d9dce6;margin-top:40px}
 @media print{.filters,nav a{display:none}header{background:white;color:#24253b}header p,em{color:#24253b}article,tr{break-inside:avoid}.data{overflow:visible}}
 </style></head>
 <body><header><div class="wrap"><nav><strong><em>DF</em> DeskFlow</strong><a href="#tests">pytest</a><a href="#coverage">Coverage</a><a id="bugsLink" href="#bugs">Defects</a><a id="apiLink" href="#api">HTTPX</a><a id="uiLink" href="#ui">Browser</a><a href="#manual">Test cases</a></nav>
-<h1>Support queue test report</h1><p id="subtitle"></p>
+<h1>DeskFlow test report</h1><p id="subtitle"></p>
 <div class="metrics"><div><b id="score"></b><span>pytest checks passed</span></div><div><b id="lines"></b><span>Python lines covered</span></div><div><b id="branches"></b><span>Branches covered</span></div><div><b id="extra"></b><span id="extraLabel"></span></div></div></div></header>
 <main class="wrap">
 <section id="stages" aria-label="Run stages"></section>
 <p id="traceBanner" class="box"><a href="#manual"></a></p>
+<section id="practice" class="box" hidden>
+<h3>QA Playground</h3>
+<p id="practiceSummary"></p>
+<button id="practiceTests">Show playground tests</button>
+<p class="muted">Stable follows the standard rules. Buggy intentionally reproduces four defects. Challenge hides one. A passing test confirms the behavior expected for that mode.</p>
+</section>
 <section id="tests"><h2>pytest results</h2>
 <p>Each API test uses its own SQLite database. A clock fixture controls response deadlines. Two threads compete for 25 claims, then exercise transfer versus reply and comment versus resolution.</p>
 <div class="filters"><select id="group" aria-label="Group"><option value="">All groups</option></select>
@@ -88,6 +94,17 @@ $('branches').textContent=ratio(data.totals.covered_branches,data.totals.num_bra
 $('extra').textContent=data.ui.length?passed(data.ui):pct(data.totals.percent_covered);
 $('extraLabel').textContent=data.ui.length?'Playwright checks passed':'Coverage of desk';
 $('subtitle').textContent=new Date(data.run.started).toUTCString()+'   ·   Python '+data.run.python+'   ·   pytest '+data.run.packages.pytest+'   ·   pytest-cov '+data.run.packages['pytest-cov'];
+const practice=data.tests.filter(r=>r.group==='QA Playground');
+if(practice.length){
+ $('practice').hidden=false;
+ $('practiceSummary').textContent=passed(practice)+' API checks passed. The lab uses a virtual clock and a separate temporary database for each session.';
+ $('practiceTests').onclick=()=>{
+  $('group').value='QA Playground';
+  $('search').value=$('outcome').value='';
+  filter();
+  location.hash='tests';
+ };
+}
 for(const g of new Set(data.tests.map(t=>t.group)))$('group').add(new Option(g,g));
 for(const v of new Set(data.tests.map(t=>t.status)))$('outcome').add(new Option(v,v));
 function filter(){

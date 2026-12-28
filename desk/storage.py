@@ -2,7 +2,8 @@ from contextlib import contextmanager, closing
 from pathlib import Path
 import sqlite3
 
-from .domain import USERS, require, check_access, transition, sla
+from . import domain
+from .domain import USERS, require, check_access, sla
 
 SUMMARY_COLUMNS = "id, title, priority, author, assignee, state, version, created_at, first_response"
 
@@ -65,10 +66,10 @@ def fetch(db, key, actor):
     return dict(row)
 
 
-def detail(db, key, actor, now):
+def detail(db, key, actor, now, *, rules=domain):
     ticket = fetch(db, key, actor)
     rows = db.execute("SELECT * FROM history WHERE ticket_id=? ORDER BY version", (key,))
-    return {**ticket, **sla(ticket, now), "history": [dict(row) for row in rows]}
+    return {**ticket, **rules.sla(ticket, now), "history": [dict(row) for row in rows]}
 
 
 def inbox(db, user, state, now):
@@ -84,18 +85,18 @@ def inbox(db, user, state, now):
     return [{**row, **sla(row, now)} for row in rows]
 
 
-def create(db, actor, title, priority, message, now):
+def create(db, actor, title, priority, message, now, *, key=None):
     require(USERS[actor][1] == "customer", 403, "role", "Only customers can create tickets.")
-    key = db.execute("INSERT INTO tickets(title,priority,author,created_at,waiting_since) VALUES(?,?,?,?,?)",
-                     (title, priority, actor, now, now)).lastrowid
+    key = db.execute("""INSERT INTO tickets(id,title,priority,author,created_at,waiting_since)
+                        VALUES(?,?,?,?,?,?)""", (key, title, priority, actor, now, now)).lastrowid
     append_event(db, key, 1, actor, "create", message, now)
     return detail(db, key, actor, now)
 
 
-def apply(db, key, actor, kind, version, message, now, *, target=None):
+def apply(db, key, actor, kind, version, message, now, *, target=None, rules=domain):
     ticket = fetch(db, key, actor)
-    result = transition(ticket, actor, kind, version, now, target=target)
+    result = rules.transition(ticket, actor, kind, version, now, target=target)
     db.execute("""UPDATE tickets SET assignee=:assignee, state=:state, version=:version,
                   first_response=:first_response, waiting_since=:waiting_since WHERE id=:id""", result)
     append_event(db, key, result["version"], actor, kind, message, now, target)
-    return detail(db, key, actor, now)
+    return detail(db, key, actor, now, rules=rules)

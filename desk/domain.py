@@ -26,13 +26,17 @@ def require(condition, status, code, message):
         raise RuleError(status, code, message)
 
 
-def sla(ticket, now):
+def on_time(first, due):
+    return first <= due
+
+
+def sla(ticket, now, *, meets_deadline=on_time):
     due = ticket["created_at"] + LIMITS[ticket["priority"]] * 60
     first = ticket["first_response"]
     if first is None:
         result = "overdue" if now > due else "pending"
     else:
-        result = "met" if first <= due else "late"
+        result = "met" if meets_deadline(first, due) else "late"
     return {"deadline": due, "sla": result}
 
 
@@ -41,7 +45,12 @@ def check_access(ticket, user):
             403, "access", "You can only view your own tickets.")
 
 
-def transition(ticket, actor, kind, version, now, *, target=None):
+def require_answer(ticket):
+    require(ticket["first_response"] is not None and ticket["waiting_since"] is None, 409,
+            "answer", "Reply to the latest customer message before resolving this ticket.")
+
+
+def transition(ticket, actor, kind, version, now, *, target=None, check_resolution=require_answer):
     check_access(ticket, actor)
     expected_role = "agent" if kind in AGENT_ACTIONS else "customer"
     require(USERS[actor][1] == expected_role, 403, "role", "Your role cannot perform this action.")
@@ -53,8 +62,7 @@ def transition(ticket, actor, kind, version, now, *, target=None):
         require(target in USERS and USERS[target][1] == "agent" and target != actor,
                 422, "target", "Choose another agent.")
     if kind == "resolve":
-        require(ticket["first_response"] is not None and ticket["waiting_since"] is None, 409,
-                "answer", "Reply to the latest customer message before resolving this ticket.")
+        check_resolution(ticket)
     new = {**ticket, "state": NEXT.get(kind, ticket["state"]), "version": version + 1}
     if kind == "claim":
         new["assignee"] = actor

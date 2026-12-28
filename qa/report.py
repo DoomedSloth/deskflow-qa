@@ -13,7 +13,7 @@ QA = ROOT / "qa"
 GROUPS = {"test_sla":"Rules and SLA", "test_api":"REST API", "test_workflow":"Workflow and roles",
           "test_storage":"SQLite", "test_concurrent":"Concurrency", "test_demo":"Demo app",
           "test_queue":"Queue search", "test_collaboration":"Handoffs and comments",
-          "test_reporting":"QA reports"}
+          "test_reporting":"QA reports", "test_playground":"QA Playground"}
 
 
 def tests(cases):

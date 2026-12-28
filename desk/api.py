@@ -1,4 +1,5 @@
 """The X-User header selects a demo profile in the local FastAPI app."""
+from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import Annotated, Literal
 from time import time
@@ -6,9 +7,9 @@ from time import time
 from fastapi import Depends, FastAPI, Header, Path as PathParam, Query
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
-from pydantic import BaseModel, ConfigDict, Field, model_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
-from . import queue, storage
+from . import playground, queue, storage
 from .domain import USERS, LIMITS, RuleError, require
 from .queue import Priority, Sla, State
 
@@ -90,6 +91,37 @@ class Ticket(QueueItem):
     history: list[Event]
 
 
+class StartLab(Input):
+    mode: playground.Mode
+
+
+class LabState(BaseModel):
+    id: str
+    mode: playground.Mode
+    now: int
+    ticket: Ticket | None
+
+
+class Advance(Input):
+    seconds: Literal[1, 900, 3600, 86400]
+
+    @field_validator("seconds", mode="before")
+    @classmethod
+    def integer_seconds(cls, value):
+        if type(value) is not int:
+            raise ValueError("Choose a whole number of seconds.")
+        return value
+
+
+class Guess(Input):
+    case_id: playground.Case
+
+
+class Verdict(BaseModel):
+    correct: bool
+    defect: playground.Case | None
+
+
 def now():
     return int(time())
 
@@ -103,10 +135,70 @@ User = Annotated[str, Depends(actor)]
 Clock = Annotated[int, Depends(now)]
 
 
+def register_lab(app, lab):
+    @app.get("/playground", include_in_schema=False)
+    def practice():
+        return FileResponse(STATIC / "playground.html")
+
+    @app.post("/api/lab", status_code=201, response_model=LabState)
+    def start_lab(data: StartLab):
+        return lab.create(data.mode)
+
+    @app.get("/api/lab/{id}", response_model=LabState)
+    def read_lab(id: str):
+        with lab.use(id) as session, storage.connection(session.path) as db:
+            return session.snapshot(db)
+
+    @app.delete("/api/lab/{id}", status_code=204)
+    def delete_lab(id: str):
+        lab.delete(id)
+
+    @app.post("/api/lab/{id}/clock", response_model=LabState)
+    def advance_lab(id: str, data: Advance):
+        with lab.use(id) as session, storage.connection(session.path, write=True) as db:
+            db.execute("UPDATE lab SET tick=tick+?", (data.seconds,))
+            return session.snapshot(db)
+
+    @app.post("/api/lab/{id}/reset", response_model=LabState)
+    def reset_lab(id: str):
+        with lab.use(id) as session, storage.connection(session.path, write=True) as db:
+            db.execute("DELETE FROM history")
+            db.execute("DELETE FROM tickets")
+            db.execute("UPDATE lab SET tick=?", (playground.START,))
+            return session.snapshot(db)
+
+    @app.post("/api/lab/{id}/tickets", status_code=201, response_model=Ticket)
+    def create_lab_ticket(id: str, data: NewTicket, user: User):
+        with lab.use(id) as session, storage.connection(session.path, write=True) as db:
+            return session.create_ticket(db, user, data)
+
+    @app.post("/api/lab/{id}/tickets/{key}/actions", response_model=Ticket)
+    def update_lab_ticket(id: str, key: Key, data: Action, user: User):
+        with lab.use(id) as session, storage.connection(session.path, write=True) as db:
+            return storage.apply(db, key, user, data.kind, data.version, data.message, session.now(db),
+                                 target=data.target, rules=session.rules)
+
+    @app.post("/api/lab/{id}/check", response_model=Verdict)
+    def check_lab(id: str, data: Guess):
+        with lab.use(id) as session, storage.connection(session.path, write=True) as db:
+            return session.check(db, data.case_id)
+
+
 def create_app(path):
     storage.initialize(path)
-    app = FastAPI(title="DeskFlow API", version="1.2", redoc_url=None,
+    lab = playground.Sessions()
+
+    @asynccontextmanager
+    async def lifespan(app):
+        try:
+            yield
+        finally:
+            lab.close()
+
+    app = FastAPI(title="DeskFlow API", version="1.3", redoc_url=None, lifespan=lifespan,
                   description="Set X-User to ira, oleg, mark, or nina to select a demo profile.")
+    app.state.lab = lab
+    register_lab(app, lab)
     app.mount("/assets", StaticFiles(directory=STATIC), name="assets")
 
     @app.exception_handler(RuleError)

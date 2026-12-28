@@ -4,30 +4,45 @@
 
 **28 December 2026** · Windows · Python 3.13.5 · pytest 8.4.2 · Playwright 1.62.1 · Chromium headless shell 151.0.7922.34
 
-This directory contains a snapshot of a local test run. Download `DeskFlow-QA.html` and open it in a browser to filter the results and inspect failure details.
+This snapshot records a local DeskFlow 1.3 run. Historical browser failures and the earlier queue benchmark are identified separately below. Download `DeskFlow-QA.html` and open it in a browser to filter the results and inspect failure details.
 
 | Area | Observed result | Evidence |
 |---|---|---|
-| Current app | 129 passed, no skips or errors | [JUnit XML](pytest.xml) |
+| Current app | 151 passed, no skips or errors | [JUnit XML](pytest.xml) |
 | Temporary RC1 copy | 3 passed, 4 detected the seeded defects | [RC1 JUnit XML](baseline.xml) |
-| Coverage of the `desk` package | 269 of 269 executable lines, 56 of 56 branches | [Coverage JSON](coverage.json) |
-| Browser | All 21 scenarios passed | [Playwright results](browser.json) |
+| Coverage of the `desk` package | 451 of 451 executable lines, 72 of 72 branches | [Coverage JSON](coverage.json) |
+| Browser | All 30 scenarios passed | [Playwright results](browser.json) |
 | API collection | All 22 responses matched expectations | [HTTPX results](collection.json) |
 
-The seven regression checks are part of the 129 pytest cases. The browser and collection runs are separate. The [45 manual cases](../qa/manual.csv) describe expected results and have no recorded execution status. All 45 references matched automated results with zero link errors. The counts in [run.json](run.json) describe traceability only.
+The seven regression checks are part of the 151 pytest cases. The browser and collection runs are separate. The [60 manual cases](../qa/manual.csv) describe expected results and have no recorded execution status. All 60 references matched automated results with zero link errors. The counts in [run.json](run.json) describe traceability only.
 
 ### What this run exercised
 
 - [Queue tests](../tests/test_queue.py) verify search, assignment filters, profile visibility, deadlines, current waits and pagination. [Browser scenarios U09–U21](../tests/ui/queue.spec.js) include out-of-order responses, detail retries, drafts, conflicts, paging and mobile navigation.
 - [Collaboration tests](../tests/test_collaboration.py) cover customer comments, ownership transfers and startup with an older history schema. The [HTTPX replay](collection.json) checks 22 requests ending with eight committed events. Rejected actions and reads add no events.
 - [Competing requests](../tests/test_concurrent.py) cover 25 simultaneous claim pairs, transfer versus reply and comment versus resolution. Each pair committed one event.
-- [Storage checks](../tests/test_storage.py) compare the API against SQL and deliberately damage temporary histories to check the audits. [Reporting tests](../tests/test_reporting.py) simulate stale files, partial collections, malformed coverage and inconsistent browser results and invalid case links.
+- [Storage checks](../tests/test_storage.py) compare the API against SQL and deliberately damage temporary histories to check the audits. [Reporting tests](../tests/test_reporting.py) simulate stale files, partial collections, malformed coverage, inconsistent browser results and invalid case links.
 
 The HTML groups current pytest results by module. The coverage denominator includes only the Python package `desk`. Browser behavior, startup code, QA utilities and missing requirements fall outside that measure. The HTTPX replay checks status codes and JSON fields. The Postman JavaScript, GitHub-hosted CI, Docker and physical mobile devices were outside the saved run.
 
+## QA Playground
+
+The current totals include 22 [API tests](../tests/test_playground.py) and nine [browser scenarios](../tests/ui/playground.spec.js) for practice sessions. Choose **Show playground tests** in the HTML report for API results. Browser checks U22–U30 appear under **Playwright**.
+
+| Risk | Evidence |
+|---|---|
+| A practice fault changes the main queue | Two lab sessions and a desk ticket coexist with the same numeric ID. Only the addressed session changes. |
+| A delayed claim captures a replacement ticket | After reset, the new ticket has a different ID. The old claim returns 404 and the new ticket remains unassigned at version 1. |
+| Both agents win TC-042 | Two HTTP clients start together. U22 verifies the two responses and the displayed SQLite history with one creation and one claim. |
+| A scenario identifies the wrong defect | U23–U26 compare Stable and Buggy. U28 infers the single deviation across four scenarios and submits a correct guess. The API matrix exercises all four hidden selections. |
+| A user loses evidence or exposes a session ID | U27 checks the downloaded Markdown for the chosen verdict, notes, HTTP evidence and redaction. |
+| The app cannot recover from startup failure or a narrow layout | U29 retries a failed session request. U30 crosses the SLA deadline at 390 × 844. |
+
+The intended differences between practice modes count as successful checks when their behavior matches the scenario. The separate RC1 run below changes the regular ticket rules in a temporary source copy.
+
 ## Browser regressions
 
-The [earlier Linux CI run](https://github.com/DoomedSloth/deskflow-qa/actions/runs/52150776818) failed U09 and U17. Two focused scenarios now control when responses arrive. Running them on Windows against [the previous app](browser-d16d447.json) reproduced both failures. The [current local results](browser.json) use the same Chromium headless shell. This comparison does not establish a successful Linux CI rerun.
+The [earlier Linux CI run](https://github.com/DoomedSloth/deskflow-qa/actions/runs/52150776818) failed U09 and U17. Two focused scenarios now control when responses arrive. The [archived Windows replay](browser-d16d447.json) on 28 December 2026 used the app at `d16d447` with the two targeted tests from the 1.2 update. It reproduced both failures. The [current local results](browser.json) use the same Chromium headless shell. This comparison does not establish a successful Linux CI rerun.
 
 | Earlier symptom | Controlled check | App at `d16d447` | Current app |
 |---|---|---|---|
@@ -36,7 +51,7 @@ The [earlier Linux CI run](https://github.com/DoomedSloth/deskflow-qa/actions/ru
 
 To repeat the comparison, extract a clean `git archive` of `d16d447` into a separate directory. Copy only the current [start.js](../tests/ui/start.js) and [queue.spec.js](../tests/ui/queue.spec.js) into that copy's `tests/ui/`. Install the dependencies as described in [Browser tests](../README.md#browser-tests). From each project root, run `python -m qa.browser -g "U18|U19"` with the same browser. Expect two failures in the older app and two passes in the corrected app.
 
-A separate local repeat of the original scenarios passed 10 of 10 executions with `python -m qa.browser -g "U09|U17" --repeat-each=5`. Those repetitions are outside the 21-scenario total above.
+A separate local repeat during the 1.2 update passed 10 of 10 executions with `python -m qa.browser -g "U09|U17" --repeat-each=5`. Those repetitions are outside the 30-scenario total above.
 
 ## Can the tests detect a regression?
 
@@ -63,7 +78,7 @@ The [SQLite test](../tests/test_storage.py) also checks 900 and 901 seconds. Its
 
 ## Queue benchmark
 
-This [separate measurement](benchmark.json) uses 6,000 synthetic tickets and an agent profile. Both endpoints ran on one local Uvicorn server with a fixed clock. The script compared the shared fields of the first 25 summaries and verified the total. Only the paginated endpoint includes waiting timestamps and counters.
+This [archived API 1.2 measurement](benchmark.json) predates the Playground update. It used 6,000 synthetic tickets and an agent profile. Both endpoints ran on one local Uvicorn server with a fixed clock. The script compared the shared fields of the first 25 summaries and verified the total. Only the paginated endpoint includes waiting timestamps and counters.
 
 | Request | Ticket summaries | Uncompressed body | Median local time |
 |---|---:|---:|---:|

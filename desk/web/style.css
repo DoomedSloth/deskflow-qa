@@ -127,3 +127,9 @@ dialog::backdrop{background:#1c1a396b}
   #filters svg{display:none}
   #count{font-size:12px}
 }
+.labLink{margin-left:auto;color:#e0d9ff;font-weight:600;font-size:14px;text-decoration:none;padding:7px 12px;border-radius:9px;background:#ffffff14}
+.labLink:hover,.labLink:focus-visible{background:#ffffff28;text-decoration:underline}
+@media(max-width:500px){
+  header>.line{height:auto;flex-wrap:wrap;padding:12px 0}
+  .labLink{order:3;flex:0 0 100%;text-align:center}
+}

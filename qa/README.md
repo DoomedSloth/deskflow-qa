@@ -16,7 +16,7 @@ Use the [project setup](../README.md#quick-start) and activate the virtual envir
 | `python -m qa.check --baseline --collection --ui` | Full local report including all browser scenarios |
 | `python -m qa.summary` | Markdown summary of available artifacts |
 
-The suite currently has 129 pytest cases, including parameter combinations and seven regression cases. Playwright runs 21 scenarios in isolated demos. Review the 45 [manual cases](manual.csv) separately. Their links identify related automated checks. Record manual outcomes with the build, profile, browser and evidence when executing them.
+The suite currently has 151 pytest cases, including parameter combinations and seven regression cases. Playwright runs 30 scenarios in isolated demos. Review the 60 [manual cases](manual.csv) separately. Their links identify related automated checks. Record manual outcomes with the build, profile, browser and evidence when executing them.
 
 ## Release risks
 
@@ -55,7 +55,7 @@ The default page has 25 items, newest ID first. Check `limit` from 1 to 100 and 
 
 ### Waiting for a reply
 
-API 1.2 exposes `waiting_since` on queue items and full tickets. It is the timestamp (Unix seconds) of the first creation or customer comment after the latest agent reply, ordered by event version. If no such event exists, the value is null. A new customer message can start a wait on a ticket that already met its first response SLA. Later comments, claims and transfers preserve the start. A reply ends the wait. Reopening alone leaves it cleared.
+API 1.3 exposes `waiting_since` on queue items and full tickets. It is the timestamp (Unix seconds) of the first creation or customer comment after the latest agent reply, ordered by event version. If no such event exists, the value is null. A new customer message can start a wait on a ticket that already met its first response SLA. Later comments, claims and transfers preserve the start. A reply ends the wait. Reopening alone leaves it cleared.
 
 Use `needs_reply=true` to see current waits and `false` for the complement. Omit the filter to see both. With `sort=waiting`, the earliest start comes first, nulls last and higher IDs first among ties. Verify `stats.waiting` on each profile before and after filtering. Its scope is the whole visible queue. Check that another customer's ticket cannot affect that counter.
 
@@ -85,6 +85,30 @@ Simulate event write failures on creation, reply and transfer. Verify that neith
 
 Use `python -m qa.browser -g "U18|U19"` for delayed responses. U18 holds the catalog request while typing into search. U19 holds mobile ticket details and checks focus and visibility after loading. Both control response order without fixed sleeps. U20 checks waiting filters and ordering on a narrow screen. U21 follows a customer comment across a transfer and reply.
 
+## QA Playground
+
+Run `python -m pytest tests/test_playground.py -v` and `python -m qa.browser playground.spec.js`. The [API tests](../tests/test_playground.py) control the defect selection and elapsed time. The [browser checks](../tests/ui/playground.spec.js) use real session responses and read back committed history.
+
+| Scenario | Stable | Buggy |
+|---|---|---|
+| TC-042 | One winner and one 409 stale response | Same claim rule |
+| DF-01 | At 10:15 the urgent first reply meets its target | The reply is late |
+| DF-02 | Resolution without a reply returns 409 answer | Resolution succeeds |
+| DF-03 | A second reply at 11:30 preserves the first reply at 10:30 | The first response changes to 11:30 |
+| DF-04 | Mark still owns the reopened ticket | No assignee remains |
+
+**Challenge** selects one defect for the session. Run all four probes, resetting the ticket between them. U28 infers the only deviation and submits it once. Separate API checks force each possible selection, submit an incorrect guess and confirm that a second submission returns 409 `checked`, even after reset. The intentional training failures are independent of the four mutations in the RC1 comparison.
+
+### Session contracts
+
+- `POST /api/lab` takes `mode` (stable, buggy or challenge). A successful response contains the ID, mode, virtual time and a null ticket. `GET /api/lab/{id}` returns the current snapshot.
+- Under that session, `POST /tickets` and `POST /tickets/{key}/actions` use the same profiles and input fields as the desk. A second ticket returns 409 `exists`. Verify two labs and the regular desk independently, even when numeric IDs match.
+- `POST /clock` accepts integer `seconds` values 1, 900, 3600 or 86400. Floats, booleans, strings and other increments return 422. `POST /reset` clears the ticket and restores 10:00 UTC on 1 January 2026. A delayed claim on the old ticket ID must return 404 `missing` and preserve the new ticket at version 1.
+- `POST /check` takes a `case_id` from DF-01 through DF-04. Only Challenge permits it. The response gives the correctness and selected defect.
+- `DELETE /api/lab/{id}` returns 204 when idle or 409 `busy` during use. The per-process limit is 32 sessions (429 `capacity`). After 30 idle minutes the session returns 404 `session`. Expiration uses elapsed real time, independent of the virtual clock.
+
+U22 checks both claim responses and the displayed SQLite events. U23–U26 compare the four rules across modes. U27 verifies the manual verdict, notes and redacted download. U29 recovers from a 503 startup error. U30 crosses the deadline by one second at 390 × 844. Manual cases M46–M60 link to these checks and related API tests. Reports exported from the lab describe one practice run. They never add a manual pass to the automated suite.
+
 ## Read the report
 
 Open `artifacts/DeskFlow-QA.html` after `qa.check`. The runner removes its previous result files before starting. Stage cards show outcomes, durations, process exit codes and validation errors. Review failed or skipped cases with the result filter. Check the original assertion in the RC1 cards, inspect request paths and field values, or follow a manual case to its corresponding automated check. The HTML embeds the data and works offline.
@@ -95,7 +119,7 @@ Each row in [manual.csv](manual.csv) has a unique ID and one test reference. Use
 
 The report checks references against observed outcomes. Duplicate case IDs, missing references, ambiguous matches and absent targets in a completed suite produce diagnostics and a nonzero exit. Unrequested browser tests and absent tests in a filtered pytest run show *not run*. The runner treats pytest as potentially filtered when `PYTEST_ADDOPTS` is set. Clear it for a full reference audit. See `run.json` under `links` or run `python -m qa.summary`. These counts measure links to automated results. They never certify manual execution.
 
-Accept a full run only when every requested stage passes, the current suite has no failures or skips and all 22 requests and 21 browser scenarios pass, and all 45 manual references match. The temporary RC1 copy must fail exactly the four named checks in [defects.json](defects.json). A missing or malformed required artifact can fail the stage even when its process exits successfully. A stage marked *not requested* contributes no evidence.
+Accept a full run only when every requested stage passes, the current suite has no failures or skips and all 22 requests and 30 browser scenarios pass, and all 60 manual references match. The temporary RC1 copy must fail exactly the four named checks in [defects.json](defects.json). A missing or malformed required artifact can fail the stage even when its process exits successfully. A stage marked *not requested* contributes no evidence.
 
 CI isolates Python and browser jobs. Use the full local command for one combined report. Standalone replay commands update individual files. Rerun the full command before taking a new snapshot.
 
