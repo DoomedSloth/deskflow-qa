@@ -54,7 +54,8 @@ def measure(client):
             if i >= WARMUP:
                 samples[path].append(elapsed / 1_000_000)
         full, page = (bodies[path] for path in PATHS)
-        if len(full) != COUNT or page["total"] != COUNT or page["items"] != full[:SIZE]:
+        shared = [{k: v for k, v in item.items() if k != "waiting_since"} for item in page["items"]]
+        if len(full) != COUNT or page["total"] != COUNT or shared != full[:SIZE]:
             raise RuntimeError("The page does not match the first 25 ticket summaries.")
     return {
         path: {"items": count, "body_bytes": sizes[path], "median_ms": round(median(samples[path]), 3),

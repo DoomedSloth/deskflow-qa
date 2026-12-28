@@ -44,12 +44,13 @@
           <select aria-label="Filter" id="filter">
             <option value="">All statuses</option><option value="new">New</option><option value="working">In progress</option><option value="resolved">Resolved</option><option value="closed">Closed</option>
           </select>
-          <select aria-label="Sort by" id="sort"><option value="newest">Newest first</option><option value="deadline">Reply deadline</option></select>
+          <select aria-label="Sort by" id="sort"><option value="newest">Newest first</option><option value="deadline">Reply deadline</option><option value="waiting">Longest wait</option></select>
         </div>
         <div id="extra" hidden>
           <label>Priority<select id="priorityFilter"><option value="">All priorities</option><option value="urgent">Urgent</option><option value="normal">Normal</option><option value="low">Low</option></select></label>
           <label>First reply<select id="sla"><option value="">All</option><option value="overdue">Overdue</option><option value="pending">Pending</option><option value="met">On time</option><option value="late">Late</option></select></label>
-          <label id="scopeLabel">Assignment<select id="scope"><option value="">All tickets</option><option value="mine">Assigned to me</option><option value="unassigned">Unassigned</option></select></label>
+          <label>Needs reply<select id="needsReply"><option value="">All tickets</option><option value="true">Yes</option><option value="false">No</option></select></label>
+          <label id="scopeLabel" hidden>Assignment<select id="scope"><option value="">All tickets</option><option value="mine">Assigned to me</option><option value="unassigned">Unassigned</option></select></label>
         </div>
       </div>
       <div id="list"></div>

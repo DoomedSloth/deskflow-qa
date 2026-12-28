@@ -7,8 +7,8 @@ const slaNames={pending:'Due by ',overdue:'Overdue',met:'On time',late:'Late'};
 const drafts = new Map();
 const pending = new Set();
 const pageSize = 25;
-const filters = {q:'search', state:'filter', priority:'priorityFilter', scope:'scope', sla:'sla', sort:'sort'};
-let profiles, active, offset = 0, searchTimer, queueRequest, detailRequest;
+const filters = {q:'search', state:'filter', priority:'priorityFilter', scope:'scope', needs_reply:'needsReply', sla:'sla', sort:'sort'};
+let profiles, active, offset = 0, searchTimer, queueRequest, detailRequest, detailReady;
 const user = () => $('user').value;
 const mobile = () => matchMedia('(max-width: 850px)').matches;
 function element(tag,text,cls=''){
@@ -63,6 +63,7 @@ function buildMetrics() {
     ['Total','total','#5447bb','#ece9ff','M4 5h16v14H4z M4 10h16 M9 10v9'],
     ['New','new','#aa5823','#ffeadc','M3 14l4-9h10l4 9v5H3z M3 14h6l1 2h4l1-2h6'],
     ['In progress','working','#286497','#dceeff','M12 3a9 9 0 1 0 9 9 M12 7v5l4 2 M16 3l5 4 M21 3l-5 4'],
+    ['Needs reply','waiting','#17685e','#d6f5ec','M4 4h16v13H9l-5 4z M8 9h8 M8 13h4'],
     ['Overdue replies','overdue','#a83f37','#ffe5e1','M12 3 2 20h20z M12 10v3 M12 16v.2']
   ];
 
@@ -70,8 +71,9 @@ function buildMetrics() {
     const btn = button(undefined, '', () => {
       resetFilters();
       if (key === 'overdue') $('sla').value = key;
+      else if (key === 'waiting') $('needsReply').value = 'true';
       else if (key !== 'total') $('filter').value = key;
-      expandFilters(key === 'overdue');
+      expandFilters(key === 'overdue' || key === 'waiting');
       applyFilters();
     }, 'line');
     btn.dataset.metric = key;
@@ -105,6 +107,13 @@ function queryParams() {
   return params;
 }
 
+function waitLabel(t) {
+  const time = element('time','Waiting since '+displayTime(t.waiting_since),'waiting');
+  time.dateTime = new Date(t.waiting_since * 1000).toISOString();
+  time.title = 'Earliest customer message still awaiting a reply';
+  return time;
+}
+
 function renderList(items, total) {
   $('count').textContent = total > pageSize ? (offset+1)+'–'+(offset+items.length)+' of '+total : total+' '+(total===1?'ticket':'tickets');
   $('pages').hidden = total <= pageSize;
@@ -114,12 +123,16 @@ function renderList(items, total) {
   if (!items.some(t => t.id === active)) active = items[0]?.id;
   $('list').replaceChildren();
   for (const t of items) {
-    const btn = button(undefined, '', event => {
+    const btn = button(undefined, '', async event => {
       notify();
       if (active !== t.id) {
         active = t.id;
         selectTicket();
       }
+      // The selected row may still be loading from an automatic queue selection.
+      const current = detailRequest;
+      await detailReady;
+      if (current.signal.aborted || active !== t.id) return;
       if (mobile() || !event.detail) showDetail();
       else if ($('detail').getBoundingClientRect().top < 0) $('detail').scrollIntoView();
     }, 'entry');
@@ -136,6 +149,7 @@ function renderList(items, total) {
     const priority = element('small','',t.priority);
     priority.append(element('span','','dot'),priorities[t.priority]);
     btn.append(line(who,label(t)),element('b',t.title),line(priority,element('small',sla(t),t.sla)));
+    if (t.waiting_since != null) btn.append(waitLabel(t));
     $('list').append(btn);
   }
   if (!items.length) panel($('list'), 'No tickets found');
@@ -146,7 +160,12 @@ function showDetail() {
   $('detail').scrollIntoView({block:'start'});
 }
 
-async function selectTicket() {
+function selectTicket() {
+  detailReady = loadTicket();
+  return detailReady;
+}
+
+async function loadTicket() {
   detailRequest?.abort();
   detailRequest = new AbortController();
   const {signal} = detailRequest;
@@ -181,7 +200,7 @@ async function refresh() {
   $('detail').inert = false;
   const params = queryParams();
   $('clear').hidden = !params.size;
-  const n = ['scope','priority','sla'].filter(key => params.has(key)).length;
+  const n = ['scope','priority','sla','needs_reply'].filter(key => params.has(key)).length;
   $('filters').querySelector('span').textContent = n ? 'Filters ('+n+')' : 'Filters';
   params.set('limit',pageSize);
   params.set('offset',offset);
@@ -207,6 +226,7 @@ async function refresh() {
 }
 
 function applyFilters() {
+  if (!profiles) return;
   notify();
   offset = 0;
   refresh();
@@ -215,8 +235,6 @@ function applyFilters() {
 function switchProfile() {
   notify();
   active = null;
-  resetFilters();
-  expandFilters(false);
   $('new').hidden = isAgent();
   $('scopeLabel').hidden = !isAgent();
   $('avatar').textContent = person(user())[0];
@@ -240,11 +258,8 @@ function renderTicket(t) {
   const history = element('ol');
   history.id = 'history';
   history.setAttribute('aria-label','Ticket history');
-  let answered = false;
   for (const event of t.history) {
     const li = element('li'), date = displayTime(event.happened_at);
-    if (event.kind === 'reply') answered = true;
-    if (event.kind === 'comment') answered = false;
     if (event.message) {
       li.className = event.kind==='reply' ? 'bubble agent' : 'bubble';
       li.append(line(element('h3',person(event.actor)),element('small',date)),element('p',event.message));
@@ -254,7 +269,9 @@ function renderTicket(t) {
     }
     history.append(li);
   }
-  view.append(fields,history);
+  view.append(fields);
+  if (t.waiting_since != null) view.append(waitLabel(t));
+  view.append(history);
   const controls = element('div',undefined,'controls');
   const key = user() + '/' + t.id;
   const action = (text,kind,primary=true) => button(text,kind,() => act(t,kind,key),primary?'primary':'');
@@ -275,7 +292,7 @@ function renderTicket(t) {
     };
     view.append(input);
     controls.append(owned ? action('Send reply','reply') : action('Add comment','comment'));
-    if (owned && answered) controls.append(action('Resolve','resolve',false));
+    if (owned && t.first_response !== null && t.waiting_since === null) controls.append(action('Resolve','resolve',false));
   }
   if (t.author===user() && t.state==='resolved') {
     controls.append(action('Accept resolution','close'),action('Reopen','reopen',false));
@@ -404,11 +421,15 @@ $('search').onkeydown = event => {
   if (event.key === 'Enter' && !event.isComposing) applyFilters();
 };
 for (const select of $('queue').querySelectorAll('select')) select.onchange = applyFilters;
-$('user').onchange = switchProfile;
+$('user').onchange = () => {
+  resetFilters();
+  expandFilters(false);
+  switchProfile();
+};
 
 async function init() {
   $('refresh').disabled = true;
-  $('queue').inert = true;
+  $('scopeLabel').hidden = true;
   panel($('list'),'Loading profiles…');
   try {
     const catalog = await request('catalog');
@@ -423,7 +444,6 @@ async function init() {
     }
     $('user').value = 'mark';
     $('user').disabled = false;
-    $('queue').inert = false;
     buildMetrics();
     switchProfile();
   } catch (e) {

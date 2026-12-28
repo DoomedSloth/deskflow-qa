@@ -3,6 +3,7 @@ import argparse
 from datetime import datetime, timezone
 from importlib.metadata import version
 import json
+import os
 from pathlib import Path
 import platform
 import subprocess
@@ -10,6 +11,7 @@ import sys
 from time import monotonic
 from xml.etree import ElementTree as ET
 
+from qa import report
 from qa.results import INVALID, load, verify
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -72,9 +74,14 @@ def main(argv=None):
                 print(f"{filename}: {exc}", file=sys.stderr)
                 code = code or 2
         result = result or code
+    # A filtered pytest run cannot establish that an absent test was deleted.
+    metadata["link_sources"] = [name for name in ("pytest", "ui")
+                                if stages[name]["status"] == "passed"
+                                and (name == "ui" or not os.getenv("PYTEST_ADDOPTS"))]
     metadata["finished"] = datetime.now(timezone.utc).isoformat()
-    (OUT / "run.json").write_text(json.dumps(metadata, indent=2), encoding="utf-8")
-    return run("qa.report") or result
+    data = report.build(OUT, metadata)
+    (OUT / "run.json").write_text(json.dumps(data["run"], indent=2), encoding="utf-8")
+    return report.render(OUT, data) or result
 
 
 if __name__ == "__main__":

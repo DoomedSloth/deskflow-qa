@@ -20,6 +20,9 @@ table{width:100%;border-collapse:collapse;font-size:14px;text-align:left}th,td{p
 tr:last-child td{border-bottom:0}.data{overflow:auto;padding:0;margin:13px 0 8px}td{min-width:77px}td:nth-child(2){min-width:205px}th:last-child,td:last-child{white-space:nowrap}td code{display:block;margin-top:3px}
 input,select{font:inherit;padding:9px 13px;border:1px solid #d6d4e4;border-radius:9px;min-width:0;background:white;color:inherit}input{flex:1}
 .filters{gap:9px;margin:17px 0 10px}
+#cases summary span{display:inline-block;margin-right:8px;font-size:14px}
+#linkWarnings{overflow-wrap:anywhere}
+#linkSummary{font-size:15px}
 details{border-top:1px solid #e1e3eb;padding:12px 0}details:first-child{border-top:0}summary{cursor:pointer;color:#5843a8;font-weight:600}
 #stages{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px;margin:20px 0}
 #stages article{border-radius:12px;padding:14px 18px}
@@ -37,6 +40,7 @@ footer{padding:24px 0;border-top:1px solid #d9dce6;margin-top:40px}
 <div class="metrics"><div><b id="score"></b><span>pytest checks passed</span></div><div><b id="lines"></b><span>Python lines covered</span></div><div><b id="branches"></b><span>Branches covered</span></div><div><b id="extra"></b><span id="extraLabel"></span></div></div></div></header>
 <main class="wrap">
 <section id="stages" aria-label="Run stages"></section>
+<p id="traceBanner" class="box"><a href="#manual"></a></p>
 <section id="tests"><h2>pytest results</h2>
 <p>Each API test uses its own SQLite database. A clock fixture controls response deadlines. Two threads compete for 25 claims, then exercise transfer versus reply and comment versus resolution.</p>
 <div class="filters"><select id="group" aria-label="Group"><option value="">All groups</option></select>
@@ -49,7 +53,15 @@ footer{padding:24px 0;border-top:1px solid #d9dce6;margin-top:40px}
 <section id="bugs"><h2>Regression checks for four defects</h2><p>The RC1 copy contains four deliberate changes to the business rules. Each card compares the two pytest runs. Expand the details to see the original failure.</p><div class="cards" id="cards"></div></section>
 <section id="api"><h2>HTTPX collection</h2><p id="replay"></p><div class="box data"><table><thead><tr><th>Step</th><th>Request</th><th>HTTP</th><th>Field check</th><th>Result</th></tr></thead><tbody id="requests"></tbody></table></div></section>
 <section id="ui"><h2>Playwright</h2><div class="box data"><table><thead><tr><th>ID</th><th>Scenario</th><th>Duration</th><th>Result</th></tr></thead><tbody id="browser"></tbody></table></div></section>
-<section id="manual"><h2>Manual test cases</h2><p>Each case lists its preconditions, steps and expected result. Manual execution is unrecorded. Links below show the related automated checks.</p><div class="box" id="cases"></div></section>
+<section id="manual"><h2>Manual cases and automated checks</h2>
+<p>Manual execution is unrecorded. Each outcome below belongs to the linked automated check. A case may reference several pytest parameters.</p>
+<p id="linkSummary"></p><ul id="linkWarnings" class="bad"></ul>
+<div class="filters">
+<select id="casePriority" aria-label="Case priority"><option value="">All priorities</option></select>
+<select id="caseStatus" aria-label="Automated outcome"><option value="">All outcomes</option></select>
+<input type="search" id="caseSearch" aria-label="Find manual cases" placeholder="Search steps, case ID or test ID">
+<small id="caseCount" aria-live="polite"></small></div>
+<div class="box" id="cases"></div></section>
 <footer id="footer"></footer></main>
 <script type="application/json" id="source">__EVIDENCE__</script>
 <script>
@@ -59,7 +71,7 @@ function tag(name,text,cls=''){const e=document.createElement(name);e.textConten
 function tr(id,items){const line=tag('tr','');for(const item of items){const cell=tag('td','');cell.append(item);line.append(cell);}$(id).append(line);return line;}
 function passed(rows){return rows.filter(r=>r.status==='passed').length+' / '+rows.length;}
 const pct=n=>n==null?'—':Number(n).toLocaleString('en-GB',{maximumFractionDigits:1})+'%';
-const status=r=>r.status==='passed'?tag('span','Passed','ok'):tag('span',r.status,['skipped','blocked','not requested'].includes(r.status)?'muted':'bad');
+const status=r=>r.status==='passed'?tag('span','Passed','ok'):tag('span',r.status,['skipped','blocked','not requested','not run'].includes(r.status)?'muted':'bad');
 const labels={baseline:'RC1 reproduction',pytest:'Current app · pytest',collection:'HTTPX collection',ui:'Playwright'};
 for(const [key,r] of Object.entries(data.run.stages||{})){
  const a=tag('article','',r.status);
@@ -116,19 +128,56 @@ for(const r of data.collection){
  if(r.error)request.append(tag('pre',r.error));
  tr('requests',[r.step,request,r.status??'—',r.field?r.field+' = '+(JSON.stringify(r.actual)??'—'):'—',status({status:r.result})]);
 }
+const links=data.run.links;
+for(const message of links.errors)$('linkWarnings').append(tag('li',message));
+const summary=links.matched+' of '+links.cases+' manual cases linked to recorded results · '+links.not_run+' not run · '+links.errors.length+' link errors';
+$('linkSummary').textContent=summary;
+$('traceBanner').firstElementChild.textContent=summary;
+$('traceBanner').firstElementChild.className=links.errors.length?'bad':'muted';
+for(const v of new Set(data.manual.map(c=>c.priority)))$('casePriority').add(new Option(v,v));
+for(const v of new Set(data.manual.map(c=>c.status)))$('caseStatus').add(new Option(v,v));
 for(const c of data.manual){
- const det=tag('details','');det.append(tag('summary',c.id+' · '+c.priority+' · '+c.steps),tag('p','Precondition — '+c.pre),tag('p','Expected — '+c.expected),tag('code',c.test));
- if(data.ui.some(r=>r.id===c.test)){
+ const det=tag('details','');
+ const head=tag('summary','');
+ head.append(status(c),c.id+' · '+c.priority+' · '+c.steps);
+ det.append(head,tag('p','Precondition — '+c.pre),tag('p','Expected — '+c.expected),tag('code',c.test));
+ if(c.problem)det.append(tag('p',c.problem,'bad'));
+ else if(!c.total)det.append(tag('p','No result in this run.','muted'));
+ else if(c.source==='ui'){
   const link=tag('a','View browser result');
   link.href='#'+c.test;
   det.append(tag('p',''),link);
- }
- if(data.tests.some(r=>r.name.split('[')[0]===c.test)){
+ }else{
   const jump=tag('button','View automated checks');
-  jump.onclick=()=>{$('search').value=c.test;$('group').value=$('outcome').value='';filter();location.hash='tests';$('search').focus();};
-  det.append(tag('p',''),jump);
+  jump.onclick=()=>{
+   $('search').value=c.test;
+   $('group').value=$('outcome').value='';
+   filter();
+   location.hash='tests';
+   $('search').focus();
+  };
+  det.append(tag('p',c.passed+' of '+c.total+' pytest checks passed.'),jump);
+  for(const row of data.tests.filter(r=>r.name.split('[')[0]===c.test)){
+   const item=tag('p','');
+   item.append(status(row),tag('code',' '+row.module+' · '+row.name));
+   det.append(item);
+   if(row.output)det.append(tag('pre',row.output));
+  }
  }
  $('cases').append(det);
 }
+function filterCases(){
+ const q=$('caseSearch').value.toLowerCase(), priority=$('casePriority').value, outcome=$('caseStatus').value;
+ let count=0;
+ data.manual.forEach((c,i)=>{
+  const shown=(!priority||priority===c.priority)&&(!outcome||outcome===c.status)&&[c.id,c.test,c.pre,c.steps,c.expected].join(' ').toLowerCase().includes(q);
+  $('cases').children[i].hidden=!shown;
+  if(shown)count++;
+ });
+ $('caseCount').textContent='Showing '+count+' of '+data.manual.length;
+}
+$('casePriority').onchange=$('caseStatus').onchange=filterCases;
+$('caseSearch').oninput=filterCases;
+filterCases();
 $('footer').textContent=data.run.platform+' · FastAPI '+data.run.packages.fastapi+' · HTTPX '+data.run.packages.httpx+' · SQLite · Demo profiles without authentication';
 </script></body></html>

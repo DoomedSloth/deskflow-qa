@@ -1,126 +1,154 @@
 {
   "runner": "Playwright 1.62.1",
-  "date": "2026-12-27T18:07:44.612Z",
+  "date": "2026-12-28T08:18:32.071Z",
   "status": "passed",
   "items": [
     {
       "id": "U01",
       "title": "Filter the support queue",
       "status": "passed",
-      "duration_ms": 1314,
-      "browser": "159.0.8154.113"
+      "duration_ms": 1666,
+      "browser": "151.0.7922.34"
     },
     {
       "id": "U02",
       "title": "Create a ticket and reload the page",
       "status": "passed",
-      "duration_ms": 1654,
-      "browser": "159.0.8154.113"
+      "duration_ms": 1800,
+      "browser": "151.0.7922.34"
     },
     {
       "id": "U03",
       "title": "Accept a resolution from start to finish",
       "status": "passed",
-      "duration_ms": 1767,
-      "browser": "159.0.8154.113"
+      "duration_ms": 2401,
+      "browser": "151.0.7922.34"
     },
     {
       "id": "U04",
       "title": "Prevent another agent from replying",
       "status": "passed",
-      "duration_ms": 1229,
-      "browser": "159.0.8154.113"
+      "duration_ms": 1718,
+      "browser": "151.0.7922.34"
     },
     {
       "id": "U05",
       "title": "Reopen a resolved ticket",
       "status": "passed",
-      "duration_ms": 1212,
-      "browser": "159.0.8154.113"
+      "duration_ms": 1776,
+      "browser": "151.0.7922.34"
     },
     {
       "id": "U06",
       "title": "Refresh a stale ticket after a claim conflict",
       "status": "passed",
-      "duration_ms": 1423,
-      "browser": "159.0.8154.113"
+      "duration_ms": 2051,
+      "browser": "151.0.7922.34"
     },
     {
       "id": "U07",
       "title": "Reject a blank reply",
       "status": "passed",
-      "duration_ms": 1218,
-      "browser": "159.0.8154.113"
+      "duration_ms": 1684,
+      "browser": "151.0.7922.34"
     },
     {
       "id": "U08",
       "title": "Create a ticket at a viewport width of 390 px",
       "status": "passed",
-      "duration_ms": 1623,
-      "browser": "159.0.8154.113"
+      "duration_ms": 1803,
+      "browser": "151.0.7922.34"
     },
     {
       "id": "U09",
       "title": "Combine subject and number searches with queue filters",
       "status": "passed",
-      "duration_ms": 2600,
-      "browser": "159.0.8154.113"
+      "duration_ms": 3011,
+      "browser": "151.0.7922.34"
     },
     {
       "id": "U10",
       "title": "Filter by metrics and sort unanswered tickets by deadline",
       "status": "passed",
-      "duration_ms": 1212,
-      "browser": "159.0.8154.113"
+      "duration_ms": 1699,
+      "browser": "151.0.7922.34"
     },
     {
       "id": "U11",
       "title": "Transfer a conversation and reply to the latest comment before resolving",
       "status": "passed",
-      "duration_ms": 1853,
-      "browser": "159.0.8154.113"
+      "duration_ms": 2447,
+      "browser": "151.0.7922.34"
     },
     {
       "id": "U12",
       "title": "Isolate unsent drafts across tickets, profiles and refreshes",
       "status": "passed",
-      "duration_ms": 1612,
-      "browser": "159.0.8154.113"
+      "duration_ms": 2358,
+      "browser": "151.0.7922.34"
     },
     {
       "id": "U13",
       "title": "Keep an agent draft after a concurrent customer comment",
       "status": "passed",
-      "duration_ms": 1440,
-      "browser": "159.0.8154.113"
+      "duration_ms": 4700,
+      "browser": "151.0.7922.34"
     },
     {
       "id": "U14",
       "title": "Ignore a delayed profile queue when the filter changes",
       "status": "passed",
-      "duration_ms": 1163,
-      "browser": "159.0.8154.113"
+      "duration_ms": 2029,
+      "browser": "151.0.7922.34"
     },
     {
       "id": "U15",
       "title": "Remove old controls on a detail error and retry the selected ticket",
       "status": "passed",
-      "duration_ms": 1230,
-      "browser": "159.0.8154.113"
+      "duration_ms": 1737,
+      "browser": "151.0.7922.34"
     },
     {
       "id": "U16",
       "title": "Navigate a 26-ticket queue and reset pagination on search",
       "status": "passed",
-      "duration_ms": 3414,
-      "browser": "159.0.8154.113"
+      "duration_ms": 3089,
+      "browser": "151.0.7922.34"
     },
     {
       "id": "U17",
       "title": "Filter, comment and create from the mobile queue",
       "status": "passed",
-      "duration_ms": 1624,
-      "browser": "159.0.8154.113"
+      "duration_ms": 2221,
+      "browser": "151.0.7922.34"
+    },
+    {
+      "id": "U18",
+      "title": "Preserve early search input while the profile catalog loads",
+      "status": "passed",
+      "duration_ms": 1532,
+      "browser": "151.0.7922.34"
+    },
+    {
+      "id": "U19",
+      "title": "Scroll to the selected mobile ticket after delayed details arrive",
+      "status": "passed",
+      "duration_ms": 1670,
+      "browser": "151.0.7922.34"
+    },
+    {
+      "id": "U20",
+      "title": "Prioritize the longest wait and filter answered tickets on mobile",
+      "status": "passed",
+      "duration_ms": 2122,
+      "browser": "151.0.7922.34"
+    },
+    {
+      "id": "U21",
+      "title": "Keep an unanswered follow-up in the waiting queue through transfer",
+      "status": "passed",
+      "duration_ms": 2575,
+      "browser": "151.0.7922.34"
     }
   ]
 }

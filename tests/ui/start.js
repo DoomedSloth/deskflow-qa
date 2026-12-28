@@ -30,6 +30,8 @@ const test = base.extend({
   page: async ({browser,page}, use, info) => {
     info.annotations.push({type:'browser',description:browser.version()});
     await page.goto('/');
+    await expect(page.locator('#user')).toBeEnabled();
+    await expect(page.locator('#detail h2')).toBeVisible();
     await use(page);
   }
 });

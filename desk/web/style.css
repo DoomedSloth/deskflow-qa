@@ -19,7 +19,7 @@ button{border:0;background:#efeff6;padding:10px 15px;border-radius:10px;font-wei
 button:disabled{opacity:.5;cursor:default}button:enabled:hover{filter:brightness(.96)}button.primary{background:var(--purple);color:white}
 button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid #ee9144;outline-offset:2px}
 #refresh{border:1px solid var(--line);background:white}
-.heading{margin:32px 0 23px}.metrics{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-bottom:23px}
+.heading{margin:32px 0 23px}.metrics{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:16px;margin-bottom:23px}
 .metrics>button,section{background:white;border:1px solid var(--line);border-radius:17px}
 .metrics>button{padding:16px 21px;text-align:left;font-weight:400;transition:box-shadow .15s}
 .metrics>button:hover{box-shadow:0 3px 12px #24253b0c;border-color:#c3b9eb}.metrics strong{font-size:33px;font-weight:620;letter-spacing:-.025em;line-height:1.16;display:block;margin-top:3px}
@@ -42,7 +42,9 @@ section{min-width:0;overflow:hidden;box-shadow:0 3px 8px #24253b04}
 #extra{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
 #extra label{font-size:13px;color:var(--sub)}
 #extra select{display:block;color:var(--ink);width:100%;margin-top:4px}
-#scopeLabel{grid-column:1/-1}
+.waiting{font-size:13px;font-weight:600;color:#16665c;display:inline-flex;align-items:center;gap:6px;justify-self:start}
+.waiting::before{content:"";width:7px;height:7px;border-radius:50%;background:#259988}
+#detail .waiting{margin-top:14px;padding:5px 10px;border-radius:8px;background:#e6f8f2}
 #pages{padding:13px 20px;border-top:1px solid var(--line);font-size:14px}
 #pages button{padding:7px 12px}
 #list{max-height:clamp(490px,68vh,880px);overflow:auto}
@@ -80,6 +82,9 @@ dialog::backdrop{background:#1c1a396b}
   .metrics svg{width:19px;height:19px}
 }
 @media(max-width:850px){
+  .metrics [data-metric="total"]{grid-column:1/-1;padding-block:6px}
+  .metrics [data-metric="total"]>span:first-child{display:flex;align-items:center;gap:10px}
+  .metrics [data-metric="total"] strong{font-size:21px;margin:0}
   .metrics{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
   .grid{grid-template-columns:minmax(0,1fr);gap:14px}
   #list{max-height:324px}

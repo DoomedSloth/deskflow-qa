@@ -121,7 +121,37 @@
       ]
     },
     {
-      "name": "04 · Reject a stale version",
+      "name": "04 · Keep claimed tickets in the waiting queue",
+      "request": {
+        "method": "GET",
+        "url": "{{base}}/api/queue?q=%23{{id}}&needs_reply=true&sort=waiting&scope=mine",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "X-User",
+            "value": "mark"
+          }
+        ]
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "const data = pm.response.json();",
+              "pm.test(\"total\", () => pm.expect(data.total).to.eql(1));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "05 · Reject a stale version",
       "request": {
         "method": "POST",
         "url": "{{base}}/api/tickets/{{id}}/actions",
@@ -160,7 +190,7 @@
       ]
     },
     {
-      "name": "05 · Reject resolution before a reply",
+      "name": "06 · Reject resolution before a reply",
       "request": {
         "method": "POST",
         "url": "{{base}}/api/tickets/{{id}}/actions",
@@ -199,7 +229,7 @@
       ]
     },
     {
-      "name": "06 · Send the first reply",
+      "name": "07 · Send the first reply",
       "request": {
         "method": "POST",
         "url": "{{base}}/api/tickets/{{id}}/actions",
@@ -238,7 +268,37 @@
       ]
     },
     {
-      "name": "07 · Request another fix",
+      "name": "08 · Clear the first wait on reply",
+      "request": {
+        "method": "GET",
+        "url": "{{base}}/api/tickets/{{id}}",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "X-User",
+            "value": "ira"
+          }
+        ]
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "const data = pm.response.json();",
+              "pm.test(\"waiting_since\", () => pm.expect(data.waiting_since).to.eql(null));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "09 · Request another fix",
       "request": {
         "method": "POST",
         "url": "{{base}}/api/tickets/{{id}}/actions",
@@ -277,7 +337,67 @@
       ]
     },
     {
-      "name": "08 · Reject resolution before a follow-up reply",
+      "name": "10 · Return the customer's follow-up to the waiting queue",
+      "request": {
+        "method": "GET",
+        "url": "{{base}}/api/queue?q=%23{{id}}&needs_reply=true&sort=waiting",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "X-User",
+            "value": "ira"
+          }
+        ]
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "const data = pm.response.json();",
+              "pm.test(\"total\", () => pm.expect(data.total).to.eql(1));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "11 · Keep another customer's wait out of Oleg's queue",
+      "request": {
+        "method": "GET",
+        "url": "{{base}}/api/queue?q=%23{{id}}&needs_reply=true&sort=waiting",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "X-User",
+            "value": "oleg"
+          }
+        ]
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "const data = pm.response.json();",
+              "pm.test(\"total\", () => pm.expect(data.total).to.eql(0));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "12 · Reject resolution before a follow-up reply",
       "request": {
         "method": "POST",
         "url": "{{base}}/api/tickets/{{id}}/actions",
@@ -316,7 +436,7 @@
       ]
     },
     {
-      "name": "09 · Transfer the ticket to Nina",
+      "name": "13 · Transfer the ticket to Nina",
       "request": {
         "method": "POST",
         "url": "{{base}}/api/tickets/{{id}}/actions",
@@ -355,7 +475,7 @@
       ]
     },
     {
-      "name": "10 · Reject a reply from the former owner",
+      "name": "14 · Reject a reply from the former owner",
       "request": {
         "method": "POST",
         "url": "{{base}}/api/tickets/{{id}}/actions",
@@ -394,7 +514,7 @@
       ]
     },
     {
-      "name": "11 · Find the ticket in Nina's queue",
+      "name": "15 · Find the ticket in Nina's queue",
       "request": {
         "method": "GET",
         "url": "{{base}}/api/queue?q=%23{{id}}&scope=mine",
@@ -424,7 +544,37 @@
       ]
     },
     {
-      "name": "12 · Answer the latest comment",
+      "name": "16 · Keep the pending follow-up in Nina's queue",
+      "request": {
+        "method": "GET",
+        "url": "{{base}}/api/queue?q=%23{{id}}&needs_reply=true&sort=waiting&scope=mine",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "X-User",
+            "value": "nina"
+          }
+        ]
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "const data = pm.response.json();",
+              "pm.test(\"total\", () => pm.expect(data.total).to.eql(1));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "17 · Answer the latest comment",
       "request": {
         "method": "POST",
         "url": "{{base}}/api/tickets/{{id}}/actions",
@@ -463,7 +613,67 @@
       ]
     },
     {
-      "name": "13 · Resolve the ticket",
+      "name": "18 · Remove the answered ticket from pending work",
+      "request": {
+        "method": "GET",
+        "url": "{{base}}/api/queue?q=%23{{id}}&needs_reply=true&sort=waiting",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "X-User",
+            "value": "nina"
+          }
+        ]
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "const data = pm.response.json();",
+              "pm.test(\"total\", () => pm.expect(data.total).to.eql(0));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "19 · Find the ticket among answered requests",
+      "request": {
+        "method": "GET",
+        "url": "{{base}}/api/queue?q=%23{{id}}&needs_reply=false&scope=mine",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "X-User",
+            "value": "nina"
+          }
+        ]
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "const data = pm.response.json();",
+              "pm.test(\"total\", () => pm.expect(data.total).to.eql(1));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "20 · Resolve the ticket",
       "request": {
         "method": "POST",
         "url": "{{base}}/api/tickets/{{id}}/actions",
@@ -502,7 +712,7 @@
       ]
     },
     {
-      "name": "14 · Accept the resolution",
+      "name": "21 · Accept the resolution",
       "request": {
         "method": "POST",
         "url": "{{base}}/api/tickets/{{id}}/actions",
@@ -541,7 +751,7 @@
       ]
     },
     {
-      "name": "15 · Verify all eight events",
+      "name": "22 · Verify all eight events",
       "request": {
         "method": "GET",
         "url": "{{base}}/api/tickets/{{id}}",

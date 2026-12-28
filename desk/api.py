@@ -68,20 +68,25 @@ class Summary(BaseModel):
     sla: Sla
 
 
+class QueueItem(Summary):
+    waiting_since: int | None
+
+
 class QueueStats(BaseModel):
     total: int
     new: int
     working: int
     overdue: int
+    waiting: int
 
 
 class QueuePage(BaseModel):
-    items: list[Summary]
+    items: list[QueueItem]
     total: int
     stats: QueueStats
 
 
-class Ticket(Summary):
+class Ticket(QueueItem):
     history: list[Event]
 
 
@@ -100,7 +105,7 @@ Clock = Annotated[int, Depends(now)]
 
 def create_app(path):
     storage.initialize(path)
-    app = FastAPI(title="DeskFlow API", version="1.1", redoc_url=None,
+    app = FastAPI(title="DeskFlow API", version="1.2", redoc_url=None,
                   description="Set X-User to ira, oleg, mark, or nina to select a demo profile.")
     app.mount("/assets", StaticFiles(directory=STATIC), name="assets")
 

@@ -33,7 +33,18 @@
     "actual": 2
   },
   {
-    "step": "04 · Reject a stale version",
+    "step": "04 · Keep claimed tickets in the waiting queue",
+    "result": "passed",
+    "method": "GET",
+    "path": "/api/queue?q=%231&needs_reply=true&sort=waiting&scope=mine",
+    "expected_status": 200,
+    "field": "total",
+    "expected": 1,
+    "status": 200,
+    "actual": 1
+  },
+  {
+    "step": "05 · Reject a stale version",
     "result": "passed",
     "method": "POST",
     "path": "/api/tickets/1/actions",
@@ -44,7 +55,7 @@
     "actual": "stale"
   },
   {
-    "step": "05 · Reject resolution before a reply",
+    "step": "06 · Reject resolution before a reply",
     "result": "passed",
     "method": "POST",
     "path": "/api/tickets/1/actions",
@@ -55,7 +66,7 @@
     "actual": "answer"
   },
   {
-    "step": "06 · Send the first reply",
+    "step": "07 · Send the first reply",
     "result": "passed",
     "method": "POST",
     "path": "/api/tickets/1/actions",
@@ -66,7 +77,18 @@
     "actual": 3
   },
   {
-    "step": "07 · Request another fix",
+    "step": "08 · Clear the first wait on reply",
+    "result": "passed",
+    "method": "GET",
+    "path": "/api/tickets/1",
+    "expected_status": 200,
+    "field": "waiting_since",
+    "expected": null,
+    "status": 200,
+    "actual": null
+  },
+  {
+    "step": "09 · Request another fix",
     "result": "passed",
     "method": "POST",
     "path": "/api/tickets/1/actions",
@@ -77,7 +99,29 @@
     "actual": 4
   },
   {
-    "step": "08 · Reject resolution before a follow-up reply",
+    "step": "10 · Return the customer's follow-up to the waiting queue",
+    "result": "passed",
+    "method": "GET",
+    "path": "/api/queue?q=%231&needs_reply=true&sort=waiting",
+    "expected_status": 200,
+    "field": "total",
+    "expected": 1,
+    "status": 200,
+    "actual": 1
+  },
+  {
+    "step": "11 · Keep another customer's wait out of Oleg's queue",
+    "result": "passed",
+    "method": "GET",
+    "path": "/api/queue?q=%231&needs_reply=true&sort=waiting",
+    "expected_status": 200,
+    "field": "total",
+    "expected": 0,
+    "status": 200,
+    "actual": 0
+  },
+  {
+    "step": "12 · Reject resolution before a follow-up reply",
     "result": "passed",
     "method": "POST",
     "path": "/api/tickets/1/actions",
@@ -88,7 +132,7 @@
     "actual": "answer"
   },
   {
-    "step": "09 · Transfer the ticket to Nina",
+    "step": "13 · Transfer the ticket to Nina",
     "result": "passed",
     "method": "POST",
     "path": "/api/tickets/1/actions",
@@ -99,7 +143,7 @@
     "actual": "nina"
   },
   {
-    "step": "10 · Reject a reply from the former owner",
+    "step": "14 · Reject a reply from the former owner",
     "result": "passed",
     "method": "POST",
     "path": "/api/tickets/1/actions",
@@ -110,7 +154,7 @@
     "actual": "assignee"
   },
   {
-    "step": "11 · Find the ticket in Nina's queue",
+    "step": "15 · Find the ticket in Nina's queue",
     "result": "passed",
     "method": "GET",
     "path": "/api/queue?q=%231&scope=mine",
@@ -121,7 +165,18 @@
     "actual": 1
   },
   {
-    "step": "12 · Answer the latest comment",
+    "step": "16 · Keep the pending follow-up in Nina's queue",
+    "result": "passed",
+    "method": "GET",
+    "path": "/api/queue?q=%231&needs_reply=true&sort=waiting&scope=mine",
+    "expected_status": 200,
+    "field": "total",
+    "expected": 1,
+    "status": 200,
+    "actual": 1
+  },
+  {
+    "step": "17 · Answer the latest comment",
     "result": "passed",
     "method": "POST",
     "path": "/api/tickets/1/actions",
@@ -132,7 +187,29 @@
     "actual": 6
   },
   {
-    "step": "13 · Resolve the ticket",
+    "step": "18 · Remove the answered ticket from pending work",
+    "result": "passed",
+    "method": "GET",
+    "path": "/api/queue?q=%231&needs_reply=true&sort=waiting",
+    "expected_status": 200,
+    "field": "total",
+    "expected": 0,
+    "status": 200,
+    "actual": 0
+  },
+  {
+    "step": "19 · Find the ticket among answered requests",
+    "result": "passed",
+    "method": "GET",
+    "path": "/api/queue?q=%231&needs_reply=false&scope=mine",
+    "expected_status": 200,
+    "field": "total",
+    "expected": 1,
+    "status": 200,
+    "actual": 1
+  },
+  {
+    "step": "20 · Resolve the ticket",
     "result": "passed",
     "method": "POST",
     "path": "/api/tickets/1/actions",
@@ -143,7 +220,7 @@
     "actual": "resolved"
   },
   {
-    "step": "14 · Accept the resolution",
+    "step": "21 · Accept the resolution",
     "result": "passed",
     "method": "POST",
     "path": "/api/tickets/1/actions",
@@ -154,7 +231,7 @@
     "actual": "closed"
   },
   {
-    "step": "15 · Verify all eight events",
+    "step": "22 · Verify all eight events",
     "result": "passed",
     "method": "GET",
     "path": "/api/tickets/1",

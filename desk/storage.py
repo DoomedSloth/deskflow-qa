@@ -4,6 +4,8 @@ import sqlite3
 
 from .domain import USERS, require, check_access, transition, sla
 
+SUMMARY_COLUMNS = "id, title, priority, author, assignee, state, version, created_at, first_response"
+
 
 def initialize(path):
     path = Path(path)
@@ -14,7 +16,8 @@ def initialize(path):
         CREATE TABLE IF NOT EXISTS tickets(
             id INTEGER PRIMARY KEY, title TEXT NOT NULL, priority TEXT NOT NULL,
             author TEXT NOT NULL, assignee TEXT, state TEXT NOT NULL DEFAULT 'new',
-            version INTEGER NOT NULL DEFAULT 1, created_at INTEGER NOT NULL, first_response INTEGER
+            version INTEGER NOT NULL DEFAULT 1, created_at INTEGER NOT NULL, first_response INTEGER,
+            waiting_since INTEGER
         );
         CREATE TABLE IF NOT EXISTS history(
             ticket_id INTEGER NOT NULL REFERENCES tickets(id), version INTEGER NOT NULL,
@@ -25,6 +28,20 @@ def initialize(path):
         """)
         if "target" not in {row[1] for row in db.execute("PRAGMA table_info(history)")}:
             db.execute("ALTER TABLE history ADD COLUMN target TEXT")
+        if "waiting_since" not in {row[1] for row in db.execute("PRAGMA table_info(tickets)")}:
+            db.execute("ALTER TABLE tickets ADD COLUMN waiting_since INTEGER")
+            # Backfill once. The event version, not the clock, determines message order.
+            db.execute("""
+                UPDATE tickets SET waiting_since = (
+                    SELECT happened_at FROM history
+                    WHERE ticket_id = tickets.id AND kind IN ('create', 'comment')
+                      AND version > COALESCE((
+                          SELECT MAX(version) FROM history
+                          WHERE ticket_id = tickets.id AND kind = 'reply'
+                      ), 0)
+                    ORDER BY version LIMIT 1
+                ) WHERE state IN ('new', 'working')
+            """)
 
 
 @contextmanager
@@ -55,7 +72,7 @@ def detail(db, key, actor, now):
 
 
 def inbox(db, user, state, now):
-    query = "SELECT * FROM tickets WHERE 1=1"
+    query = f"SELECT {SUMMARY_COLUMNS} FROM tickets WHERE 1=1"
     values = []
     if USERS[user][1] == "customer":
         query += " AND author=?"
@@ -69,23 +86,16 @@ def inbox(db, user, state, now):
 
 def create(db, actor, title, priority, message, now):
     require(USERS[actor][1] == "customer", 403, "role", "Only customers can create tickets.")
-    key = db.execute("INSERT INTO tickets(title,priority,author,created_at) VALUES(?,?,?,?)",
-                     (title, priority, actor, now)).lastrowid
+    key = db.execute("INSERT INTO tickets(title,priority,author,created_at,waiting_since) VALUES(?,?,?,?,?)",
+                     (title, priority, actor, now, now)).lastrowid
     append_event(db, key, 1, actor, "create", message, now)
     return detail(db, key, actor, now)
 
 
 def apply(db, key, actor, kind, version, message, now, *, target=None):
     ticket = fetch(db, key, actor)
-    unanswered = False
-    if kind == "resolve":
-        latest = db.execute("""SELECT kind FROM history WHERE ticket_id=?
-                               AND kind IN ('comment', 'reply') ORDER BY version DESC LIMIT 1""",
-                            (key,)).fetchone()
-        unanswered = latest is not None and latest["kind"] == "comment"
-    result = transition(ticket, actor, kind, version, now, target=target,
-                        unanswered_comment=unanswered)
+    result = transition(ticket, actor, kind, version, now, target=target)
     db.execute("""UPDATE tickets SET assignee=:assignee, state=:state, version=:version,
-                  first_response=:first_response WHERE id=:id""", result)
+                  first_response=:first_response, waiting_since=:waiting_since WHERE id=:id""", result)
     append_event(db, key, result["version"], actor, kind, message, now, target)
     return detail(db, key, actor, now)

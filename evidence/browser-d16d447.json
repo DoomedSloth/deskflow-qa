@@ -1,0 +1,23 @@
+{
+  "runner": "Playwright 1.62.1",
+  "date": "2026-12-28T08:14:46.125Z",
+  "status": "failed",
+  "items": [
+    {
+      "id": "U18",
+      "title": "Preserve early search input while the profile catalog loads",
+      "status": "failed",
+      "duration_ms": 6884,
+      "error": "Error: expect(locator).toHaveValue(expected) failed\n\nLocator:  locator('#search')\nExpected: \"NOTIFICATION\"\nReceived: \"\"\nTimeout:  5000ms\n\nCall log:\n  - Expect \"toHaveValue\" with timeout 5000ms\n  - waiting for locator('#search')\n    14 × locator resolved to <input id=\"search\" type=\"search\" maxlength=\"80\" placeholder=\"Subject or #ID\" aria-label=\"Search by subject or ticket ID\"/>\n       - unexpected value \"\"\n",
+      "browser": "151.0.7922.34"
+    },
+    {
+      "id": "U19",
+      "title": "Scroll to the selected mobile ticket after delayed details arrive",
+      "status": "failed",
+      "duration_ms": 7330,
+      "error": "Error: expect(locator).toBeInViewport() failed\n\nLocator:  locator('#commentText')\nExpected: in viewport\nReceived: viewport ratio 0\nTimeout:  5000ms\n\nCall log:\n  - Expect \"toBeInViewport\" with timeout 5000ms\n  - waiting for locator('#commentText')\n    14 × locator resolved to <textarea class=\"\" rows=\"3\" id=\"commentText\" maxlength=\"1000\" aria-label=\"Comment\" placeholder=\"Add details for the support team\"></textarea>\n       - unexpected value \"viewport ratio 0\"\n",
+      "browser": "151.0.7922.34"
+    }
+  ]
+}

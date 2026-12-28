@@ -129,24 +129,16 @@ test('U13 Keep an agent draft after a concurrent customer comment', async ({page
 
 test('U14 Ignore a delayed profile queue when the filter changes', async ({page}) => {
   await expect(page.locator('#claim')).toBeVisible();
-  let release, started;
-  const gate = new Promise(resolve => { release = resolve; });
-  const held = new Promise(resolve => { started = resolve; });
-  await page.route('**/api/queue?*', async route => {
-    const response = await route.fetch();
-    started();
-    await gate;
-    await route.fulfill({response});
-  }, {times:1});
+  const queue = await holdResponse(page,'**/api/queue?*');
   try {
     await page.locator('#user').selectOption('ira');
-    await held;
+    await queue.held;
     await expect(page.locator('.entry')).toHaveCount(0);
     await expect(page.locator('#claim')).toHaveCount(0);
     await page.locator('#filter').selectOption('new');
     await expect(page.locator('#list .empty')).toHaveText('No tickets found');
   } finally {
-    release();
+    queue.release();
     await page.unrouteAll({behavior:'wait'});
   }
   await expect(page.locator('.entry')).toHaveCount(0);
@@ -225,4 +217,100 @@ test('U17 Filter, comment and create from the mobile queue', async ({page}) => {
   await expect(page.locator('#priorityFilter')).toHaveValue('');
   await expect(page.locator('.entry')).toHaveCount(3);
   await mobile(page);
+});
+
+// Hold the real response until the interaction under test is complete.
+async function holdResponse(page, pattern) {
+  let release, started;
+  const gate = new Promise(resolve => { release = resolve; });
+  const held = new Promise(resolve => { started = resolve; });
+  await page.route(pattern, async route => {
+    const response = await route.fetch();
+    started();
+    await gate;
+    await route.fulfill({response});
+  }, {times:1});
+  return {held, release};
+}
+
+test('U18 Preserve early search input while the profile catalog loads', async ({page}) => {
+  const catalog = await holdResponse(page,'**/api/catalog');
+  try {
+    await page.reload();
+    await catalog.held;
+    await page.locator('#search').fill('NOTIFICATION');
+  } finally {
+    catalog.release();
+  }
+  await expect(page.locator('#user')).toBeEnabled();
+  await expect(page.locator('#search')).toHaveValue('NOTIFICATION');
+  await expect(page.locator('.entry b')).toHaveText(['Notification settings']);
+});
+
+test('U19 Scroll to the selected mobile ticket after delayed details arrive', async ({page}) => {
+  await mobile(page);
+  await switchTo(page,'ira');
+  const details = await holdResponse(page,'**/api/tickets/3');
+  try {
+    await page.locator('#filter').selectOption('working');
+    await details.held;
+    await row(page,3).click();
+    await expect(page.locator('#detail')).toContainText('Loading ticket');
+    await expect(page.locator('#commentText')).toHaveCount(0);
+  } finally {
+    details.release();
+  }
+  await expect(page.locator('#detail h2')).toHaveText('Notification settings');
+  await expect(page.locator('#commentText')).toBeInViewport({ratio:1});
+  await expect(page.locator('#detail')).toBeFocused();
+});
+
+test('U20 Prioritize the longest wait and filter answered tickets on mobile', async ({page}) => {
+  await mobile(page);
+  await expect(metric(page,'waiting').locator('strong')).toHaveText('3');
+  await metric(page,'waiting').click();
+  await expect(page.locator('#needsReply')).toHaveValue('true');
+  await expect(page.locator('.entry .waiting')).toHaveCount(3);
+  await page.locator('#sort').selectOption('waiting');
+  await expect(page.locator('.entry b')).toHaveText([
+    'November report is incomplete','Notification settings','Attachment will not open'
+  ]);
+  await choose(page,2);
+  const started = await row(page,2).locator('time').getAttribute('datetime');
+  await expect(page.locator('#detail time')).toHaveAttribute('datetime',started);
+  await expect(page.locator('#detail .waiting')).toBeInViewport();
+  await mobile(page);
+  await page.locator('#back').click();
+  await page.locator('#needsReply').selectOption('false');
+  await expect(page.locator('.entry b')).toHaveText(['How do I change my delivery address?']);
+  await expect(page.locator('#detail .badge')).toHaveText('Resolved');
+  await expect(page.locator('.waiting')).toHaveCount(0);
+});
+
+test('U21 Keep an unanswered follow-up in the waiting queue through transfer', async ({page}) => {
+  await choose(page,3);
+  await send(page,'Select Comments only.');
+  await expect(metric(page,'waiting').locator('strong')).toHaveText('2');
+  await switchTo(page,'ira');
+  await send(page,'Does this affect email?',true);
+  await expect(metric(page,'waiting').locator('strong')).toHaveText('1');
+  const started = await page.locator('#detail time').getAttribute('datetime');
+  await switchTo(page,'mark');
+  await metric(page,'waiting').click();
+  await expect(page.locator('.entry')).toHaveCount(3);
+  await choose(page,3);
+  await expect(page.locator('#detail .fields')).toContainText('On time');
+  await page.locator('#target').selectOption('nina');
+  await page.locator('#transfer').click();
+  await expect(page.locator('#history')).toContainText('transferred the ticket to Nina');
+  await switchTo(page,'nina');
+  await metric(page,'waiting').click();
+  await page.locator('#scope').selectOption('mine');
+  await expect(page.locator('.entry b')).toHaveText(['Notification settings']);
+  await expect(page.locator('#detail time')).toHaveAttribute('datetime',started);
+  await page.locator('#answer').fill('Email has a separate setting.');
+  await page.locator('#reply').click();
+  await expect(page.locator('#list .empty')).toHaveText('No tickets found');
+  await expect(metric(page,'waiting').locator('strong')).toHaveText('2');
+  await expect(page.locator('#needsReply')).toHaveValue('true');
 });

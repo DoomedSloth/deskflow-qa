@@ -41,7 +41,7 @@ def check_access(ticket, user):
             403, "access", "You can only view your own tickets.")
 
 
-def transition(ticket, actor, kind, version, now, *, target=None, unanswered_comment=False):
+def transition(ticket, actor, kind, version, now, *, target=None):
     check_access(ticket, actor)
     expected_role = "agent" if kind in AGENT_ACTIONS else "customer"
     require(USERS[actor][1] == expected_role, 403, "role", "Your role cannot perform this action.")
@@ -53,13 +53,17 @@ def transition(ticket, actor, kind, version, now, *, target=None, unanswered_com
         require(target in USERS and USERS[target][1] == "agent" and target != actor,
                 422, "target", "Choose another agent.")
     if kind == "resolve":
-        require(ticket["first_response"] is not None, 409, "answer", "Reply to the customer before resolving this ticket.")
-        require(not unanswered_comment, 409, "answer", "Reply to the latest customer comment first.")
+        require(ticket["first_response"] is not None and ticket["waiting_since"] is None, 409,
+                "answer", "Reply to the latest customer message before resolving this ticket.")
     new = {**ticket, "state": NEXT.get(kind, ticket["state"]), "version": version + 1}
     if kind == "claim":
         new["assignee"] = actor
     if kind == "transfer":
         new["assignee"] = target
+    if kind == "comment" and ticket["waiting_since"] is None:
+        new["waiting_since"] = now
+    if kind == "reply":
+        new["waiting_since"] = None
     if kind == "reply" and ticket["first_response"] is None:
         new["first_response"] = now
     return new

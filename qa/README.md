@@ -11,12 +11,12 @@ Use the [project setup](../README.md#quick-start) and activate the virtual envir
 | `python -m pytest -m smoke -q` | Critical flows, queue visibility and competing claims |
 | `python -m pytest -m db -q` | SQLite audits, rollback and migration |
 | `python -m pytest -m concurrency -q` | Two concurrent HTTP clients on loopback |
-| `python -m qa.check --baseline --collection` | Current pytest suite, branch coverage, seeded defects and 15 HTTPX requests |
+| `python -m qa.check --baseline --collection` | Current pytest suite, branch coverage, seeded defects and 22 HTTPX requests |
 | `python -m qa.browser -g U11` | One browser scenario after [Playwright setup](../README.md#browser-tests) |
 | `python -m qa.check --baseline --collection --ui` | Full local report including all browser scenarios |
 | `python -m qa.summary` | Markdown summary of available artifacts |
 
-The suite currently has 119 pytest cases, including parameter combinations and seven regression cases. Playwright runs 17 scenarios in isolated demos. Review the 36 [manual cases](manual.csv) separately. Their links identify related automated checks. Record manual outcomes with the build, profile, browser and evidence when executing them.
+The suite currently has 129 pytest cases, including parameter combinations and seven regression cases. Playwright runs 21 scenarios in isolated demos. Review the 45 [manual cases](manual.csv) separately. Their links identify related automated checks. Record manual outcomes with the build, profile, browser and evidence when executing them.
 
 ## Release risks
 
@@ -49,13 +49,19 @@ Each success increments the version and appends exactly one event. Replies and c
 
 ### Queue
 
-`GET /api/queue` returns `items`, the filtered count `total` before pagination and profile-wide `stats` (total, new, working, overdue). Search `q` accepts a case-insensitive subject substring or exact number such as `%2312` for ticket #12. Percent and underscore are literal. Combine `state`, `priority`, `sla` and agent-only `scope=mine` or `scope=unassigned`. Customer scope requests return 403. Unknown filters and invalid bounds return 422.
+`GET /api/queue` returns `items`, the filtered count `total` before pagination and profile-wide `stats` (total, new, working, overdue, waiting). Search `q` accepts a case-insensitive subject substring or exact number such as `%2312` for ticket #12. Percent and underscore are literal. Combine `state`, `priority`, `sla` and agent-only `scope=mine` or `scope=unassigned`. Customer scope requests return 403. Unknown filters and invalid bounds return 422.
 
-The default page has 25 items, newest ID first. Check `limit` from 1 to 100 and non-negative `offset`. With `sort=deadline`, unanswered tickets come first in ascending deadline order. Newer IDs break ties. Answered tickets follow in descending ID order. Keep the legacy `GET /api/tickets` list contract covered.
+The default page has 25 items, newest ID first. Check `limit` from 1 to 100 and non-negative `offset`. With `sort=deadline`, unanswered tickets come first in ascending deadline order. Newer IDs break ties. Answered tickets follow in descending ID order. The legacy `GET /api/tickets` list keeps its previous fields.
+
+### Waiting for a reply
+
+API 1.2 exposes `waiting_since` on queue items and full tickets. It is the timestamp (Unix seconds) of the first creation or customer comment after the latest agent reply, ordered by event version. If no such event exists, the value is null. A new customer message can start a wait on a ticket that already met its first response SLA. Later comments, claims and transfers preserve the start. A reply ends the wait. Reopening alone leaves it cleared.
+
+Use `needs_reply=true` to see current waits and `false` for the complement. Omit the filter to see both. With `sort=waiting`, the earliest start comes first, nulls last and higher IDs first among ties. Verify `stats.waiting` on each profile before and after filtering. Its scope is the whole visible queue. Check that another customer's ticket cannot affect that counter.
 
 ### HTTP collection
 
-Run `python -m qa.collection` for a standalone HTTPX replay. It checks each status and one JSON field against a fresh database. Use [the collection](DeskFlow.postman_collection.json) in Postman to run its JavaScript against a local demo. Set `base` to the server origin and run in order. Creation supplies the ticket ID. The flow includes rejected writes, a customer follow-up, transfer, Nina's filtered queue, a second reply and closure. The final history contains eight events. HTTPX stops at the first mismatch and marks later steps blocked.
+Run `python -m qa.collection` for a standalone HTTPX replay. It checks each status and one JSON field against a fresh database. Use [the collection](DeskFlow.postman_collection.json) in Postman to run its JavaScript against a local demo. Set `base` to the server origin and run in order. Creation supplies the ticket ID. The flow includes rejected writes, a customer follow-up, transfer, Nina's filtered queue, a second reply and closure. Exact ID searches verify that the wait follows the handoff, stays private to the customer and disappears on reply. The final history contains eight events. HTTPX stops at the first mismatch and marks later steps blocked.
 
 ## Time, storage and concurrency
 
@@ -67,18 +73,29 @@ Run the SQL checks against a disposable test database. Use `python -m pytest tes
 |---|---|
 | [first_response.sql](sql/first_response.sql) | Select the earliest reply by event version, derive elapsed seconds and compare all three priorities with API results, including a backwards clock correction. |
 | [response_mismatches.sql](sql/response_mismatches.sql) | Compare stored and recorded timestamps, including missing values. An unanswered ticket with both values null is valid. |
+| [waiting_mismatches.sql](sql/waiting_mismatches.sql) | Compare stored waiting times with the first unanswered customer message in version order, including missing and spurious values. |
 | [version_gaps.sql](sql/version_gaps.sql) | Require event versions 1 through the current version. Confirm the query flags damaged histories. |
 | [queue.sql](sql/queue.sql) | Group by owner and state, including unassigned work. |
 
-Simulate event write failures on creation, reply and transfer. Verify that neither the ticket nor its history changes. Start an old schema twice to check that adding the transfer target preserves existing events.
+Simulate event write failures on creation, reply and transfer. Verify that neither the ticket nor its history changes. Start an old schema twice to check that adding the transfer target and rebuilding waiting timestamps preserve existing events.
 
 [Concurrent tests](../tests/test_concurrent.py) synchronize two HTTP threads on the same ticket version. Race Mark and Nina for 25 new tickets. Also race transfer against reply and comment against resolution. Require one HTTP 200, one 409 `stale` and one committed event for each pair.
+
+## Browser timing checks
+
+Use `python -m qa.browser -g "U18|U19"` for delayed responses. U18 holds the catalog request while typing into search. U19 holds mobile ticket details and checks focus and visibility after loading. Both control response order without fixed sleeps. U20 checks waiting filters and ordering on a narrow screen. U21 follows a customer comment across a transfer and reply.
 
 ## Read the report
 
 Open `artifacts/DeskFlow-QA.html` after `qa.check`. The runner removes its previous result files before starting. Stage cards show outcomes, durations, process exit codes and validation errors. Review failed or skipped cases with the result filter. Check the original assertion in the RC1 cards, inspect request paths and field values, or follow a manual case to its corresponding automated check. The HTML embeds the data and works offline.
 
-Accept a full run only when every requested stage passes, the current suite has no failures or skips and all 15 requests and 17 browser scenarios pass. The temporary RC1 copy must fail exactly the four named checks in [defects.json](defects.json). A missing or malformed required artifact can fail the stage even when its process exits successfully. A stage marked *not requested* contributes no evidence.
+### Manual case links
+
+Each row in [manual.csv](manual.csv) has a unique ID and one test reference. Use the base pytest function name or a Playwright ID such as `U18`. Several cases may point to the same test. A linked pytest result passes only when every parameter passes. A failure takes precedence over a skip.
+
+The report checks references against observed outcomes. Duplicate case IDs, missing references, ambiguous matches and absent targets in a completed suite produce diagnostics and a nonzero exit. Unrequested browser tests and absent tests in a filtered pytest run show *not run*. The runner treats pytest as potentially filtered when `PYTEST_ADDOPTS` is set. Clear it for a full reference audit. See `run.json` under `links` or run `python -m qa.summary`. These counts measure links to automated results. They never certify manual execution.
+
+Accept a full run only when every requested stage passes, the current suite has no failures or skips and all 22 requests and 21 browser scenarios pass, and all 45 manual references match. The temporary RC1 copy must fail exactly the four named checks in [defects.json](defects.json). A missing or malformed required artifact can fail the stage even when its process exits successfully. A stage marked *not requested* contributes no evidence.
 
 CI isolates Python and browser jobs. Use the full local command for one combined report. Standalone replay commands update individual files. Rerun the full command before taking a new snapshot.
 

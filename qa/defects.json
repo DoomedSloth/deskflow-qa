@@ -20,7 +20,7 @@
     "expected": "HTTP 409 with code answer. The ticket stays in progress.",
     "actual": "HTTP 200. The ticket moves to resolved without a reply.",
     "fix": "Check that a first reply exists before allowing resolution.",
-    "fixed": "require(ticket[\"first_response\"] is not None, 409",
+    "fixed": "require(ticket[\"first_response\"] is not None and ticket[\"waiting_since\"] is None, 409",
     "baseline": "require(ticket[\"assignee\"] is not None, 409"
   },
   {

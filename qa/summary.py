@@ -15,6 +15,12 @@ def metrics(folder):
         for name, stage in reports["run.json"].get("stages", {}).items():
             if stage["status"] != "not requested":
                 yield f"Stage · {name}", f"{stage['status']} ({stage['duration_ms']} ms)"
+        links = reports["run.json"].get("links")
+        if links:
+            yield "Manual case links", (f"{links['matched']} of {links['cases']} matched, "
+                                        f"{links['not_run']} not run, {len(links['errors'])} link errors")
+            for error in links["errors"]:
+                yield "Invalid link", error
     if "pytest.xml" in reports:
         cases = reports["pytest.xml"]
         passed = sum(not any(c.tag in {"failure", "error", "skipped"} for c in case)

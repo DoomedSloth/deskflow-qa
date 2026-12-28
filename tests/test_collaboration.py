@@ -1,5 +1,6 @@
 """Customer follow-ups and transfers between agents."""
 from contextlib import closing
+from pathlib import Path
 import sqlite3
 
 import pytest
@@ -124,8 +125,77 @@ def test_upgrade_history_twice(db_path, query):
         response = session.post("/api/tickets/7/actions", headers={"X-User": "mark"},
                                 json={"kind": "transfer", "target": "nina", "version": 2})
         assert response.status_code == 200
+        assert response.json()["waiting_since"] == 100
     with TestClient(create_app(db_path)) as session:
         assert current(session, {"id": 7}) == response.json()
     assert query("SELECT version, kind, message, target FROM history ORDER BY version") == [
         (1, "create", "Original text", None), (2, "claim", None, None), (3, "transfer", None, "nina")
+    ]
+
+
+def test_waiting_lifecycle(ticket, act, clock, client):
+    """Only a reply clears the oldest outstanding message, independently of first-response SLA."""
+    assert ticket["waiting_since"] == ticket["created_at"]
+    clock.advance(60)
+    claimed = act(act(ticket, "comment", "ira", message="Initial details"), "claim")
+    assert claimed["waiting_since"] == ticket["created_at"]
+    first = act(claimed, "reply", message="Try now")
+    assert first["waiting_since"] is None
+    clock.advance(4000)
+    start = clock()
+    item = act(first, "comment", "ira", message="Still broken")
+    clock.advance(-10)
+    item = act(item, "comment", "ira", message="Another detail")
+    moved = act(item, "transfer", target="nina")
+    assert moved["waiting_since"] == start
+    assert current(client, moved) == moved
+    assert act(moved, "resolve", "nina", 409)["code"] == "answer"
+    second = act(moved, "reply", "nina", message="Fixed")
+    assert second["waiting_since"] is None and second["first_response"] == first["first_response"]
+    resolved = act(second, "resolve", "nina")
+    reopened = act(resolved, "reopen", "ira")
+    assert reopened["waiting_since"] is None
+    closed = act(act(reopened, "resolve", "nina"), "close", "ira")
+    assert closed["waiting_since"] is None
+
+
+@pytest.mark.db
+def test_waiting_migration(answered, act, clock, db_path, create_ticket):
+    """Upgrade an existing history with a handoff and a backwards clock, then restart."""
+    clock.advance(600)
+    item = act(answered, "comment", "ira", message="Question")
+    start = clock()
+    moved = act(item, "transfer", target="nina")
+    clock.advance(-50)
+    latest = act(moved, "comment", "ira", message="More details")
+    other = act(act(create_ticket(), "claim"), "reply", message="Complete")
+    with storage.connection(db_path, write=True) as db:
+        db.execute("ALTER TABLE tickets DROP COLUMN waiting_since")
+    with TestClient(create_app(db_path)) as session:
+        assert current(session, latest)["waiting_since"] == start
+        assert current(session, other)["waiting_since"] is None
+        updated = session.post(f"/api/tickets/{latest['id']}/actions", headers={"X-User": "nina"},
+                               json={"kind": "reply", "message": "Thanks", "version": latest["version"]})
+        assert updated.status_code == 200
+    with TestClient(create_app(db_path)) as session:
+        assert current(session, latest)["waiting_since"] is None
+
+
+@pytest.mark.db
+def test_waiting_mismatches(answered, act, clock, create_ticket, db_path, query):
+    """Detect missing, extra and incorrect wait timestamps independently of stored values."""
+    audit = (Path(__file__).parents[1] / "qa/sql/waiting_mismatches.sql").read_text(encoding="utf-8")
+    clock.advance(100)
+    item = act(answered, "comment", "ira", message="Question")
+    start = clock()
+    clock.advance(-10)
+    act(item, "comment", "ira", message="Details")
+    missing = create_ticket()
+    extra = act(act(create_ticket(), "claim"), "reply", message="Reply")
+    assert query(audit) == []
+    with storage.connection(db_path, write=True) as db:
+        db.execute("UPDATE tickets SET waiting_since=0 WHERE id IN (?,?)", (item["id"], extra["id"]))
+        db.execute("UPDATE tickets SET waiting_since=NULL WHERE id=?", (missing["id"],))
+    assert query(audit) == [
+        (item["id"], 0, start), (missing["id"], None, missing["created_at"]), (extra["id"], 0, None)
     ]
