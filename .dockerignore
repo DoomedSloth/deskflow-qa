@@ -3,5 +3,8 @@
 !start.py
 !desk/
 !desk/**
+!qa/
+qa/**
+!qa/manual.csv
 **/__pycache__/
 **/*.pyc

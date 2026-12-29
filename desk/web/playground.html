@@ -7,6 +7,8 @@
   <link rel="icon" href="data:,">
   <link rel="stylesheet" href="/assets/style.css">
   <link rel="stylesheet" href="/assets/playground.css">
+  <link rel="stylesheet" href="/assets/shell.css">
+  <script type="module" src="/assets/shell.js"></script>
   <script type="module" src="/assets/playground.js"></script>
 </head>
 <body>
@@ -61,6 +63,7 @@
         <div><button id="pass">Pass</button> <button id="fail">Fail</button></div></div>
       <label for="notes">Notes</label>
       <textarea id="notes" rows="2" maxlength="4000" placeholder="What did you observe?"></textarea>
+      <button type="button" id="createDefect" hidden>Create defect</button>
       <button id="download"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg>Download bug report (.md)</button>
       <p id="previous" hidden><small>Download contains the last run of this scenario.</small></p>
     </section>

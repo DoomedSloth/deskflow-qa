@@ -1,4 +1,5 @@
-'use strict';
+import {bindControls,t as tr,text} from './support-language.js';
+bindControls('main h1,#user,#refresh,#new,#metrics,#queueTitle,#clear,#search,#filters span,#queue select,#queue option,#extra label,#pages,#prev,#next,#detail,footer span,#modal h2,#exit,#modal label,#submit');
 const $=id=>document.getElementById(id);
 const states={new:'New',working:'In progress',resolved:'Resolved',closed:'Closed'};
 const priorities={urgent:'Urgent',normal:'Normal',low:'Low'};
@@ -17,14 +18,15 @@ function element(tag,text,cls=''){
   return node;
 }
 function line(...children){const node=element('div',undefined,'line');node.append(...children);return node;}
-const label=t=>element('span',states[t.state],'badge '+t.state);
-const person=id=>profiles[id]?.[0]||'Unassigned';
-const displayTime=sec=>new Date(sec*1000).toLocaleString('en-GB',{hour:'2-digit',minute:'2-digit',day:'numeric',month:'short'});
+const label=t=>element('span',tr(states[t.state]),'badge '+t.state);
+const person=id=>profiles[id]?.[0]||tr('Unassigned');
+const displayTime=sec=>new Date(sec*1000).toLocaleString(text('en-GB','ru-RU'),{hour:'2-digit',minute:'2-digit',day:'numeric',month:'short'});
 const isAgent=()=>profiles[$('user').value][1]==='agent';
-const sla=t=>slaNames[t.sla]+(t.sla==='pending'?displayTime(t.deadline):'');
+const sla=t=>tr(slaNames[t.sla])+(t.sla==='pending'?displayTime(t.deadline):'');
 function notify(message='',error=false){
   $('status').hidden=!message;$('status').className=error?'bad':'';
-  $('status').textContent=message;
+  $('status').dataset.message=message;
+  $('status').textContent=tr(message);
 }
 async function request(path, data, signal) {
   const res = await fetch('/api/' + path, {
@@ -44,7 +46,7 @@ async function request(path, data, signal) {
 }
 
 function button(text, id, action, cls='') {
-  const btn = element('button', text, cls);
+  const btn = element('button', tr(text), cls);
   if (id) btn.id = id;
   btn.onclick = action;
   return btn;
@@ -53,7 +55,7 @@ function button(text, id, action, cls='') {
 function panel(node, message, retry, action) {
   const box = element('div', undefined, 'empty');
   box.setAttribute('role', retry ? 'alert' : 'status');
-  box.append(element('p', message));
+  box.append(element('p', tr(message)));
   if (retry) box.append(button('Try again', retry, action));
   node.replaceChildren(box);
 }
@@ -78,7 +80,7 @@ function buildMetrics() {
     }, 'line');
     btn.dataset.metric = key;
     const item = element('span');
-    item.append(element('small', title), element('strong', '–'));
+    item.append(element('small', tr(title)), element('strong', '–'));
     const icon = element('span', undefined, 'icon');
     icon.style.setProperty('--color',color);
     icon.style.setProperty('--soft',soft);
@@ -108,18 +110,18 @@ function queryParams() {
 }
 
 function waitLabel(t) {
-  const time = element('time','Waiting since '+displayTime(t.waiting_since),'waiting');
+  const time = element('time',tr('Waiting since ')+displayTime(t.waiting_since),'waiting');
   time.dateTime = new Date(t.waiting_since * 1000).toISOString();
-  time.title = 'Earliest customer message still awaiting a reply';
+  time.title = tr('Earliest customer message still awaiting a reply');
   return time;
 }
 
 function renderList(items, total) {
-  $('count').textContent = total > pageSize ? (offset+1)+'–'+(offset+items.length)+' of '+total : total+' '+(total===1?'ticket':'tickets');
+  $('count').textContent = total > pageSize ? (offset+1)+'–'+(offset+items.length)+text(' of ',' из ')+total : text(total+' '+(total===1?'ticket':'tickets'),'Заявок: '+total);
   $('pages').hidden = total <= pageSize;
   $('prev').disabled = offset === 0;
   $('next').disabled = offset + pageSize >= total;
-  $('page').textContent = 'Page '+(offset/pageSize+1)+' of '+Math.ceil(total/pageSize);
+  $('page').textContent = text('Page ','Стр. ')+(offset/pageSize+1)+text(' of ',' из ')+Math.ceil(total/pageSize);
   if (!items.some(t => t.id === active)) active = items[0]?.id;
   $('list').replaceChildren();
   for (const t of items) {
@@ -147,7 +149,7 @@ function renderList(items, total) {
     };
     const who = element('small','#'+t.id+'  ·  '+person(t.author));
     const priority = element('small','',t.priority);
-    priority.append(element('span','','dot'),priorities[t.priority]);
+    priority.append(element('span','','dot'),tr(priorities[t.priority]));
     btn.append(line(who,label(t)),element('b',t.title),line(priority,element('small',sla(t),t.sla)));
     if (t.waiting_since != null) btn.append(waitLabel(t));
     $('list').append(btn);
@@ -201,7 +203,7 @@ async function refresh() {
   const params = queryParams();
   $('clear').hidden = !params.size;
   const n = ['scope','priority','sla','needs_reply'].filter(key => params.has(key)).length;
-  $('filters').querySelector('span').textContent = n ? 'Filters ('+n+')' : 'Filters';
+  $('filters').querySelector('span').textContent = tr('Filters')+(n ? ' ('+n+')' : '');
   params.set('limit',pageSize);
   params.set('offset',offset);
   $('pages').hidden = true;
@@ -233,13 +235,14 @@ function applyFilters() {
 }
 
 function switchProfile() {
+  sessionStorage.setItem('deskflow.profile', user());
   notify();
   active = null;
   $('new').hidden = isAgent();
   $('scopeLabel').hidden = !isAgent();
   $('avatar').textContent = person(user())[0];
   for (const value of $('metrics').querySelectorAll('strong')) value.textContent = '–';
-  refresh();
+  return refresh();
 }
 
 function renderTicket(t) {
@@ -248,23 +251,23 @@ function renderTicket(t) {
     $('list').querySelector('[aria-pressed=true]')?.focus();
     $('queue').scrollIntoView();
   }, 'link');
-  view.replaceChildren(back,line(element('small','Ticket #'+t.id+'  ·  Version '+t.version),label(t)),element('h2',t.title));
+  view.replaceChildren(back,line(element('small',text('Ticket #','Заявка №')+t.id+text('  ·  Version ','  ·  Версия ')+t.version),label(t)),element('h2',t.title));
   const fields = element('div',undefined,'fields');
-  for (const [name,value] of [['Customer',person(t.author)],['Agent',person(t.assignee)],['Priority',priorities[t.priority]],['First reply',sla(t)]]) {
+  for (const [name,value] of [['Customer',person(t.author)],['Agent',person(t.assignee)],['Priority',tr(priorities[t.priority])],['First reply',sla(t)]]) {
     const col = element('div');
-    col.append(element('small',name),element('b',value,name==='First reply'?t.sla:''));
+    col.append(element('small',tr(name)),element('b',value,name==='First reply'?t.sla:''));
     fields.append(col);
   }
   const history = element('ol');
   history.id = 'history';
-  history.setAttribute('aria-label','Ticket history');
+  history.setAttribute('aria-label',tr('Ticket history'));
   for (const event of t.history) {
     const li = element('li'), date = displayTime(event.happened_at);
     if (event.message) {
       li.className = event.kind==='reply' ? 'bubble agent' : 'bubble';
       li.append(line(element('h3',person(event.actor)),element('small',date)),element('p',event.message));
     } else {
-      const action = event.kind==='transfer' ? 'transferred the ticket to '+person(event.target) : kinds[event.kind];
+      const action = event.kind==='transfer' ? tr('transferred the ticket to ')+person(event.target) : tr(kinds[event.kind]);
       li.append(element('small',person(event.actor)+' '+action+' · '+date));
     }
     history.append(li);
@@ -283,8 +286,8 @@ function renderTicket(t) {
     input.rows = 3;
     input.id = owned ? 'answer' : 'commentText';
     input.maxLength = 1000;
-    input.placeholder = owned ? 'Write a reply to the customer' : 'Add details for the support team';
-    input.setAttribute('aria-label',owned ? 'Reply to customer' : 'Comment');
+    input.placeholder = tr(owned ? 'Write a reply to the customer' : 'Add details for the support team');
+    input.setAttribute('aria-label',tr(owned ? 'Reply to customer' : 'Comment'));
     input.value = drafts.get(key) || '';
     input.oninput = () => {
       if (input.value) drafts.set(key,input.value);
@@ -305,7 +308,7 @@ function renderTicket(t) {
       if (role==='agent' && id!==user()) target.add(new Option(name,id));
     }
     if (target.length) {
-      const caption = element('label','Transfer to');
+      const caption = element('label',tr('Transfer to'));
       caption.htmlFor = 'target';
       const transfer = line(caption,target,action('Transfer','transfer',false));
       transfer.classList.add('transfer');
@@ -388,7 +391,7 @@ $('create').onsubmit = async e => {
       if (!currentQueue.signal.aborted && mobile() && active === t.id) showDetail();
     });
   } catch (e) {
-    $('error').textContent = e.message;
+    $('error').textContent = tr(e.message);
   } finally {
     for (const field of fields) field.disabled = false;
   }
@@ -435,21 +438,49 @@ async function init() {
     const catalog = await request('catalog');
     profiles = catalog.users;
     for (const [key,[name,role]] of Object.entries(profiles)) {
-      $('user').add(new Option(name+' · '+(role==='agent'?'Agent':'Customer'),key));
+      $('user').add(new Option(name+' · '+tr(role==='agent'?'Agent':'Customer'),key));
     }
     for (const key of ['normal','urgent','low']) {
       const minutes = catalog.limits[key];
-      const duration = minutes >= 120 && minutes%60===0 ? minutes/60+' hours' : minutes+' min';
-      $('priority').add(new Option(priorities[key]+' · '+duration,key));
+      const duration = minutes >= 120 && minutes%60===0 ? minutes/60+text(' hours',' ч') : minutes+text(' min',' мин');
+      const option = new Option(tr(priorities[key])+' · '+duration,key);
+      option.dataset.minutes = minutes;
+      $('priority').add(option);
     }
-    $('user').value = 'mark';
+    const params = new URLSearchParams(location.search);
+    const profile = params.get('profile');
+    $('user').value = Object.hasOwn(profiles,profile) ? profile : 'mark';
+    const target = params.get('ticket');
+    if (/^[1-9]\d{0,18}$/.test(target) && !$('search').value) $('search').value = '#'+target;
     $('user').disabled = false;
     buildMetrics();
-    switchProfile();
+    const loading = switchProfile();
+    const initialRequest = queueRequest;
+    if (target || params.has('profile')) {
+      history.replaceState(null,'','/');
+      await loading;
+      if (!initialRequest.signal.aborted && String(active) === target && mobile()) showDetail();
+    }
   } catch (e) {
     panel($('list'),'Profiles unavailable. Use Refresh to try again.');
   } finally {
     $('refresh').disabled = false;
   }
 }
+window.addEventListener('deskflow:language', () => {
+  if (!profiles) return;
+  for (const option of $('user').options) {
+    const [name,role] = profiles[option.value];
+    option.text = name+' · '+tr(role==='agent'?'Agent':'Customer');
+  }
+  for (const option of $('priority').options) {
+    const minutes = Number(option.dataset.minutes);
+    const duration = minutes >= 120 && minutes%60===0 ? minutes/60+text(' hours',' ч') : minutes+text(' min',' мин');
+    option.text = tr(priorities[option.value])+' · '+duration;
+  }
+  $('status').textContent = tr($('status').dataset.message || '');
+  $('metrics').replaceChildren();
+  buildMetrics();
+  refresh();
+});
 init();

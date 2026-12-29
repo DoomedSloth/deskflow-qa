@@ -5,11 +5,13 @@ from typing import Annotated, Literal
 from time import time
 
 from fastapi import Depends, FastAPI, Header, Path as PathParam, Query
+from fastapi.exception_handlers import request_validation_exception_handler
+from fastapi.exceptions import RequestValidationError
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
-from . import playground, queue, storage
+from . import playground, queue, storage, workspace, workspace_api
 from .domain import USERS, LIMITS, RuleError, require
 from .queue import Priority, Sla, State
 
@@ -186,6 +188,7 @@ def register_lab(app, lab):
 
 def create_app(path):
     storage.initialize(path)
+    workspace.initialize(path)
     lab = playground.Sessions()
 
     @asynccontextmanager
@@ -195,15 +198,28 @@ def create_app(path):
         finally:
             lab.close()
 
-    app = FastAPI(title="DeskFlow API", version="1.3", redoc_url=None, lifespan=lifespan,
+    app = FastAPI(title="DeskFlow API", version="1.4", redoc_url=None, lifespan=lifespan,
                   description="Set X-User to ira, oleg, mark, or nina to select a demo profile.")
     app.state.lab = lab
     register_lab(app, lab)
+    app.include_router(workspace_api.router(path, now))
     app.mount("/assets", StaticFiles(directory=STATIC), name="assets")
 
     @app.exception_handler(RuleError)
     async def rule_error(request, exc):
         return JSONResponse({"code": exc.code, "message": exc.message}, status_code=exc.status)
+
+    @app.exception_handler(RequestValidationError)
+    async def validation_error(request, exc):
+        if request.url.path.startswith("/api/qa/"):
+            error = exc.errors()[0]
+            field = ".".join(map(str, error["loc"]))
+            return JSONResponse({"code": "invalid", "message": f"{field}: {error['msg']}"}, status_code=422)
+        return await request_validation_exception_handler(request, exc)
+
+    @app.get("/workspace", include_in_schema=False)
+    def qa_workspace():
+        return FileResponse(STATIC / "workspace.html")
 
     @app.get("/", include_in_schema=False)
     def home():

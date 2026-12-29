@@ -64,9 +64,19 @@ Open [QA Playground](http://127.0.0.1:8774/playground) from the ticket queue aft
 
 **Reset** clears the ticket and restores the clock. Notes and verdicts are kept per scenario in the current page. Changing mode or starting a new session clears them. Idle sessions expire after 30 minutes of real time. The practice clock can move forward without expiring the session.
 
+### QA workspace
+
+Open [Test cases](http://127.0.0.1:8774/workspace#cases). The catalog starts with 75 examples from [manual.csv](qa/manual.csv). Create a case or select existing cases, choose **New run**, and enter a run name and release. A run stores the exact case text and version at creation. Editing the catalog leaves earlier runs intact.
+
+- Record Passed, Failed, Blocked or Skipped with notes. Finish once every case has a result. Compare another run to see added and removed cases, version changes and changed outcomes. Download a Markdown summary for the selected run.
+- File a defect from a failed result, directly from **Defects**, or after marking a completed Playground scenario **Fail**. For a reproducible example, run DF-02 in Buggy and inspect the prefilled M54 draft. Review it before saving. The lab session ID stays out of the defect.
+- Move the defect through In progress, Fixed and Retest. Repeat the check in Stable. Enter a retest note to close it or reopen it for more work. The original failed result remains in its run.
+
+Use the search bar for cases, runs, defects and tickets visible to the selected demo profile. QA records are shared locally. The profile filter applies only to tickets. English and Russian labels and the light or dark theme persist across pages. Switching languages keeps user-entered record text intact.
+
 ### Existing SQLite database
 
-Stop the server and back up the existing database before first launch. The default file is `data/desk.sqlite3`. If you use `--db` or `DESK_DB`, back up that file instead. For example, with the server stopped on Windows, run `Copy-Item data/desk.sqlite3 data/desk-before-upgrade.sqlite3` using an unused backup name. Startup adds missing `history.target` and `tickets.waiting_since` columns. It reconstructs the waiting timestamp from the first customer message after the last reply in event version order. Previous events remain intact, and existing databases do not receive duplicate demo data. The [migration test](tests/test_collaboration.py) verifies this across two startups.
+Stop the server and back up the existing database before first launch. The default file is `data/desk.sqlite3`. If you use `--db` or `DESK_DB`, back up that file instead. For example, with the server stopped on Windows, run `Copy-Item data/desk.sqlite3 data/desk-before-upgrade.sqlite3` using an unused backup name. Startup adds missing `history.target` and `tickets.waiting_since` columns. It reconstructs the waiting timestamp from the first customer message after the last reply in event version order. Previous events remain intact, and existing databases do not receive duplicate demo data. Workspace startup creates separate QA tables in the same file and imports only missing case codes. Existing case edits, runs and defects survive restarts. The [ticket migration test](tests/test_collaboration.py) and [workspace migration test](tests/test_workspace.py) check repeated startups.
 
 ## Explore the tests
 
@@ -80,6 +90,7 @@ Stop the server and back up the existing database before first launch. The defau
 | [SQLite](tests/test_storage.py) | 13 | A failed history write leaves the ticket partially updated |
 | [Concurrency](tests/test_concurrent.py) | 3 | Competing actions both succeed on the same version |
 | [QA Playground](tests/test_playground.py) | 22 | A training fault affects real tickets, an old claim reaches a new ticket or a challenge allows another guess |
+| [QA workspace](tests/test_workspace.py) | 8 | Another edit overwrites a case, a finished run changes or a defect loses its history |
 | [QA reporting](tests/test_reporting.py) | 8 | Old or incomplete evidence hides a failure |
 | [Demo startup](tests/test_demo.py) | 1 | A restart duplicates demo data or overwrites a user ticket |
 
@@ -95,7 +106,7 @@ python -m pytest --cov=desk --cov-branch --cov-report=term-missing
 
 Run `python -m qa.check` to generate JUnit XML, coverage JSON and an HTML report in `artifacts/`. Add `--baseline` to verify the four seeded defects first and `--collection` for the HTTPX replay. The runner checks the exact set of expected failures in a temporary copy. All tests must pass against the current app. Local runs leave the [saved results](evidence/README.md) unchanged.
 
-Open [the saved HTML report](evidence/DeskFlow-QA.html) locally to explore the results. Follow the link summary to 60 [manual cases](qa/manual.csv). Filter by priority, automated outcome or ID. Expand a case to inspect its related pytest parameters or jump to its browser check. These outcomes describe automated checks only. Manual execution is unrecorded.
+Open [the saved HTML report](evidence/DeskFlow-QA.html) locally to explore the results. Follow the link summary to 75 [manual cases](qa/manual.csv). Filter by priority, automated outcome or ID. Expand a case to inspect its related pytest parameters or jump to its browser check. These outcomes describe automated checks only. Manual execution is unrecorded.
 
 ## Browser tests
 
@@ -107,11 +118,13 @@ npx playwright install chromium
 python -m qa.check --baseline --collection --ui
 ```
 
-Each of the 30 scenarios gets a fresh database and local server. To use an installed Google Chrome on Windows, set `$env:QA_BROWSER="chrome"` in PowerShell before running the browser tests. Use `python -m qa.browser` to run them separately.
+Each of the 40 scenarios gets a fresh database and local server. To use an installed Google Chrome on Windows, set `$env:QA_BROWSER="chrome"` in PowerShell before running the browser tests. Use `python -m qa.browser` to run them separately.
 
 [Two timing regressions](evidence/README.md#browser-regressions) have focused checks. U18 delays the profile catalog while the user types. U19 delays the selected ticket on a narrow screen. Run `python -m qa.browser -g "U18|U19"` to isolate them.
 
 Run `python -m pytest tests/test_playground.py -q` for the practice API and `python -m qa.browser playground.spec.js` for nine browser checks. These include the two-agent race, all four Stable/Buggy comparisons, a Challenge solved from observed behavior, a Markdown download, startup recovery and a narrow viewport.
+
+Use `python -m qa.browser workspace.spec.js` for the ten workspace scenarios, including a real Playground failure followed by a Stable retest, a downloaded run summary and a conflicting case edit during a language change.
 
 ## API and Docker
 
@@ -126,7 +139,7 @@ curl -H 'X-User: mark' -H 'Content-Type: application/json' \
   'http://127.0.0.1:8774/api/tickets/3/actions'
 ```
 
-API 1.3 returns matching `items`, the filtered count `total` and profile-wide `stats` including `waiting`. Queue items and full ticket responses include `waiting_since` in Unix seconds or `null`. The legacy `GET /api/tickets` list keeps the previous shape. A successful transfer increments the version and adds one event. Sending the previous version again returns 409 `stale`. The [test plan](qa/README.md) lists action rules and error codes.
+In API 1.4, the queue returns matching `items`, the filtered count `total` and profile-wide `stats` including `waiting`. Queue items and full ticket responses include `waiting_since` in Unix seconds or `null`. The legacy `GET /api/tickets` list keeps the previous shape. A successful transfer increments the version and adds one event. Sending the previous version again returns 409 `stale`. The [test plan](qa/README.md) lists action rules and error codes.
 
 Run the 22 [Postman requests](qa/DeskFlow.postman_collection.json) in order. Alternatively, `python -m qa.collection` starts a temporary server and checks the same requests through HTTPX. Use Postman or Newman to execute the JavaScript assertions.
 

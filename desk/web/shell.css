@@ -1,0 +1,74 @@
+/* Shared shell, isolated from the ticket and practice forms. */
+:root{--shell-paper:#fff;--shell-text:#282941;--shell-border:#dee1ec;--shell-soft:#f5f6fa;--shell-muted:#676986}
+html[data-theme=dark]{color-scheme:dark;--shell-paper:#202337;--shell-text:#f2f1fc;--shell-border:#41455f;--shell-soft:#171a2a;--shell-muted:#b8bad2}
+body:has(#shellBar){margin:0;padding-left:216px}
+#shellNav,#shellBar,#shellNav *,#shellBar *{box-sizing:border-box}
+#shellNav[hidden],#shellShade[hidden],#shellResults[hidden]{display:none!important}
+#shellNav{position:fixed;inset:0 auto 0 0;width:216px;z-index:102;display:block;padding:0 14px;overflow:auto;background:#202137;color:#fff;font:15px/1.45 'Segoe UI',sans-serif}
+.shellBrand{display:flex;align-items:center;height:76px;padding:0 10px;gap:11px;font-size:23px;font-weight:720;letter-spacing:-.05em}
+#shellNav nav{display:grid;gap:6px;margin-top:22px}
+#shellNav a{display:flex;gap:13px;align-items:center;padding:13px;color:#d4d6eb;border-radius:10px;font-weight:540;text-decoration:none}
+#shellNav a:hover{background:#32334f;color:white}
+#shellNav [aria-current]{background:#4a4175;color:white;box-shadow:inset 3px 0 #ffbc92}
+#shellNav a svg,#shellBar svg{flex:none;width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
+#shellNav [aria-current] svg{color:#ffbf98}
+#shellShade{position:fixed;inset:0;z-index:101;background:#11142673}
+body>header:has(#shellBar),body>#shellBar{position:sticky;top:0;z-index:90;background:var(--shell-paper);border-bottom:1px solid var(--shell-border)}
+#shellBar{display:flex;align-items:center;justify-content:flex-start;gap:12px;width:100%;height:64px;color:var(--shell-text);font:14px/1.4 'Segoe UI',Arial,sans-serif;padding:0 3.5%;margin:0}
+#shellBar :is(button,input,select){background:var(--shell-soft);color:var(--shell-text);border:1px solid var(--shell-border);height:38px;border-radius:9px;font:inherit;min-width:0;margin:0}
+#shellBar button{display:grid;place-items:center;flex:none;width:38px;padding:0}
+#shellBar select{padding:0 8px;cursor:pointer}
+#shellBar #shellMenu{display:none}
+#shellBar label{gap:7px;min-width:0}
+#shellBar #user{background:var(--shell-paper);border:none;max-width:180px;padding:0}
+#avatar{color:#24253b}
+#shellBar a{color:var(--shell-text);font-size:14px;text-decoration:none}
+#shellBar a:hover{text-decoration:underline}
+#shellFind{position:relative;flex:1;max-width:490px;margin-right:auto;min-width:0}
+#shellFind svg{position:absolute;top:10px;left:11px;color:var(--shell-muted);pointer-events:none}
+#shellBar #shellSearch{padding:0 10px 0 38px;width:100%}
+#shellSearch::placeholder{color:var(--shell-muted)}
+#shellResults{position:absolute;inset:44px 0 auto;overflow:auto;max-height:60vh;padding:12px;background:var(--shell-paper);box-shadow:0 12px 30px #13142d21;border:1px solid var(--shell-border);border-radius:11px}
+#shellResults a{display:block;overflow-wrap:anywhere;border-radius:8px;padding:9px 11px;font-weight:530}
+#shellResults a:hover,#shellResults a:focus-visible{background:var(--shell-soft);text-decoration:none}
+#shellResults small{display:block;font-size:12px;color:var(--shell-muted)}
+:is(#shellBar,#shellNav) :focus-visible{outline:2px solid #e08b44;outline-offset:1px}
+html:has(#shellBar){scroll-padding-top:72px}
+@media(min-width:1100px) and (max-width:1290px){
+  body:not(.workspace) .workspace{grid-template-columns:170px minmax(0,1fr) 221px;gap:10px}
+  body:not(.workspace) .workspace section{padding:13px}
+  .metrics>button{padding:12px}
+}
+@media(max-width:1099px){
+  body:has(#shellBar){padding-left:0}
+  #shellBar #shellMenu{display:grid}
+  #shellBar .labLink{order:initial;flex:none;padding:0;margin-left:0}
+}
+@media(max-width:740px){
+  #shellBar{gap:6px;padding:7px 3%;height:auto;min-height:56px;flex-wrap:wrap}
+  #shellFind{max-width:none;min-width:90px}
+  #shellBar #shellLang{width:53px;padding:0 3px}
+  #shellBar #shellSearch{font-size:16px}
+  #shellBar label{order:2;flex:1 0 52%}
+  #shellBar a{font-size:13px}
+  #shellBar #user{max-width:100%;height:30px}
+  #shellResults{position:fixed;inset:53px 3% auto}
+  html:has(#user){scroll-padding-top:108px}
+}
+@media(max-width:460px){
+  #shellBar:has(a:not(.labLink)) #shellFind{min-width:40%}
+  #shellBar>a:not(.labLink){margin-left:auto}
+}
+html[data-theme=dark] body:not(.workspace){
+  --ink:#f3f2fd;--sub:#bcbfd8;--line:#3a3f59;--bg:#141625;--purple:#c3b9ff;--light:#3a315d;background:var(--bg);color:var(--ink)
+}
+html[data-theme=dark] body:not(.workspace) :is(section:not(.timer),dialog,.entry,.metrics button,#refresh,#scenarios button,textarea,#search,.cap select,.transfer select,form input,form select,#guess){background:#202337;color:var(--ink);border-color:var(--line)}
+html[data-theme=dark] body:not(.workspace) :is(button:not(.primary),#history .bubble,#modes,#steps li::before,.observations){background:#30344b;color:var(--ink)}
+html[data-theme=dark] body:not(.workspace) :is(.entry[aria-pressed=true],#history .agent,#modes [aria-pressed=true],#scenarios [aria-pressed=true],.eyebrow){background:#413965;color:#e5e0ff}
+html[data-theme=dark] body:not(.workspace) :is(.primary,#steps [aria-current]::before){background:#6650c8;color:white}
+html[data-theme=dark] body:not(.workspace) :is(.working,.observations h3,#scenarios [aria-pressed=true] small){color:#d5cfff}
+html[data-theme=dark] body:not(.workspace) :is(.urgent,.late,.overdue,#error,.rejected,#scenarios span[data-verdict="Fail"]){color:#ffae9f}
+html[data-theme=dark] body:not(.workspace) :is(.waiting,summary strong,#scenarios span){color:#8ce4cb}
+html[data-theme=dark] body:not(.workspace) :is(#race .winner,#detail .waiting,#pass[aria-pressed=true]){background:#18483f;color:#adf5d6}
+html[data-theme=dark] body:not(.workspace) #fail[aria-pressed=true]{background:#912f29;color:white}
+html[data-theme=dark] #errorBox{color:#702e20}

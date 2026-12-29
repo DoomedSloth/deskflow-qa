@@ -24,7 +24,7 @@ input,select{font:inherit;padding:9px 13px;border:1px solid #d6d4e4;border-radiu
 #linkWarnings{overflow-wrap:anywhere}
 #linkSummary{font-size:15px}
 details{border-top:1px solid #e1e3eb;padding:12px 0}details:first-child{border-top:0}summary{cursor:pointer;color:#5843a8;font-weight:600}
-#stages{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px;margin:20px 0}
+#workspaceChecks{margin-bottom:14px}#stages{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px;margin:20px 0}
 #stages article{border-radius:12px;padding:14px 18px}
 #stages strong{display:block;margin:4px 0;text-transform:capitalize}
 #stages .failed{border-color:#d17a68;background:#fff6f3}
@@ -41,6 +41,12 @@ footer{padding:24px 0;border-top:1px solid #d9dce6;margin-top:40px}
 <main class="wrap">
 <section id="stages" aria-label="Run stages"></section>
 <p id="traceBanner" class="box"><a href="#manual"></a></p>
+<section id="workspaceChecks" class="box" hidden>
+<h3>QA Workspace</h3>
+<p id="workspaceSummary"></p>
+<button id="workspaceTests">Show workspace tests</button>
+<p class="muted">These checks use temporary databases. Results entered in the local workspace are separate from this automated report.</p>
+</section>
 <section id="practice" class="box" hidden>
 <h3>QA Playground</h3>
 <p id="practiceSummary"></p>
@@ -94,6 +100,17 @@ $('branches').textContent=ratio(data.totals.covered_branches,data.totals.num_bra
 $('extra').textContent=data.ui.length?passed(data.ui):pct(data.totals.percent_covered);
 $('extraLabel').textContent=data.ui.length?'Playwright checks passed':'Coverage of desk';
 $('subtitle').textContent=new Date(data.run.started).toUTCString()+'   ·   Python '+data.run.python+'   ·   pytest '+data.run.packages.pytest+'   ·   pytest-cov '+data.run.packages['pytest-cov'];
+const workspaceChecks=data.tests.filter(r=>r.group==='QA Workspace');
+if(workspaceChecks.length){
+ $('workspaceChecks').hidden=false;
+ $('workspaceSummary').textContent=passed(workspaceChecks)+' API checks passed for the case catalog, frozen run results and defect history.';
+ $('workspaceTests').onclick=()=>{
+  $('group').value='QA Workspace';
+  $('search').value=$('outcome').value='';
+  filter();
+  location.hash='tests';
+ };
+}
 const practice=data.tests.filter(r=>r.group==='QA Playground');
 if(practice.length){
  $('practice').hidden=false;
