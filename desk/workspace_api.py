@@ -4,7 +4,7 @@ from typing import Annotated, Literal
 from fastapi import APIRouter, Depends, Path, Query
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
-from . import storage, workspace as qa
+from . import analytics, storage, workspace as qa
 
 Key = Annotated[int, Path(ge=1, le=2**63 - 1)]
 Id = Annotated[int, Field(ge=1, le=2**63 - 1)]
@@ -133,6 +133,11 @@ class DefectDetail(Defect):
 def router(path, clock):
     api = APIRouter(prefix="/api/qa", tags=["Workspace"])
     Time = Annotated[int, Depends(clock)]
+
+    @api.get("/analytics", response_model=analytics.Snapshot)
+    def dashboard():
+        with storage.connection(path) as db:
+            return analytics.snapshot(db)
 
     @api.get("/search")
     def search(q: Annotated[str, Query(min_length=1, max_length=80)]):

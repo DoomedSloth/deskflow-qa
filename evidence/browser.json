@@ -1,286 +1,349 @@
 {
   "runner": "Playwright 1.62.1",
-  "date": "2026-12-29T14:57:35.693Z",
+  "date": "2026-12-31T09:22:15.075Z",
   "status": "passed",
   "items": [
+    {
+      "id": "U41",
+      "title": "Start a real run from empty analytics without placeholder results",
+      "status": "passed",
+      "duration_ms": 2081,
+      "browser": "151.0.7922.34"
+    },
+    {
+      "id": "U42",
+      "title": "Refresh dashboard defect counts through retest and open the activity record",
+      "status": "passed",
+      "duration_ms": 2030,
+      "browser": "151.0.7922.34"
+    },
+    {
+      "id": "U43",
+      "title": "Show an undefined rate and export a release with only blocked and skipped cases",
+      "status": "passed",
+      "duration_ms": 1909,
+      "browser": "151.0.7922.34"
+    },
+    {
+      "id": "U44",
+      "title": "Merge reruns by case, ignore active work and link to the latest completed run",
+      "status": "passed",
+      "duration_ms": 1769,
+      "browser": "151.0.7922.34"
+    },
+    {
+      "id": "U45",
+      "title": "Calculate the delta before rounding and distinguish removals from skipped cases",
+      "status": "passed",
+      "duration_ms": 5126,
+      "browser": "151.0.7922.34"
+    },
+    {
+      "id": "U46",
+      "title": "Export the entire selected comparison while a module filter is active",
+      "status": "passed",
+      "duration_ms": 2257,
+      "browser": "151.0.7922.34"
+    },
+    {
+      "id": "U47",
+      "title": "Choose nonadjacent releases and switch the target from the trend",
+      "status": "passed",
+      "duration_ms": 1911,
+      "browser": "151.0.7922.34"
+    },
+    {
+      "id": "U48",
+      "title": "Recover from a failed analytics snapshot without reloading",
+      "status": "passed",
+      "duration_ms": 1597,
+      "browser": "151.0.7922.34"
+    },
+    {
+      "id": "U49",
+      "title": "Read Russian analytics on a narrow dark screen and return to the dashboard",
+      "status": "passed",
+      "duration_ms": 2192,
+      "browser": "151.0.7922.34"
+    },
     {
       "id": "U01",
       "title": "Filter the support queue",
       "status": "passed",
-      "duration_ms": 1757,
+      "duration_ms": 1548,
       "browser": "151.0.7922.34"
     },
     {
       "id": "U02",
       "title": "Create a ticket and reload the page",
       "status": "passed",
-      "duration_ms": 1839,
+      "duration_ms": 1982,
       "browser": "151.0.7922.34"
     },
     {
       "id": "U03",
       "title": "Accept a resolution from start to finish",
       "status": "passed",
-      "duration_ms": 2475,
+      "duration_ms": 2618,
       "browser": "151.0.7922.34"
     },
     {
       "id": "U04",
       "title": "Prevent another agent from replying",
       "status": "passed",
-      "duration_ms": 1974,
+      "duration_ms": 1495,
       "browser": "151.0.7922.34"
     },
     {
       "id": "U05",
       "title": "Reopen a resolved ticket",
       "status": "passed",
-      "duration_ms": 2524,
+      "duration_ms": 1693,
       "browser": "151.0.7922.34"
     },
     {
       "id": "U06",
       "title": "Refresh a stale ticket after a claim conflict",
       "status": "passed",
-      "duration_ms": 5380,
+      "duration_ms": 1971,
       "browser": "151.0.7922.34"
     },
     {
       "id": "U07",
       "title": "Reject a blank reply",
       "status": "passed",
-      "duration_ms": 2612,
+      "duration_ms": 1611,
       "browser": "151.0.7922.34"
     },
     {
       "id": "U08",
       "title": "Create a ticket at a viewport width of 390 px",
       "status": "passed",
-      "duration_ms": 3202,
+      "duration_ms": 1624,
       "browser": "151.0.7922.34"
     },
     {
       "id": "U22",
       "title": "Run a two-agent claim race and inspect the committed event",
       "status": "passed",
-      "duration_ms": 2658,
+      "duration_ms": 2011,
       "browser": "151.0.7922.34"
     },
     {
       "id": "U23",
       "title": "Compare stable and buggy deadline classification",
       "status": "passed",
-      "duration_ms": 2588,
+      "duration_ms": 2277,
       "browser": "151.0.7922.34"
     },
     {
       "id": "U24",
       "title": "Compare stable and buggy resolution before reply",
       "status": "passed",
-      "duration_ms": 2386,
+      "duration_ms": 2146,
       "browser": "151.0.7922.34"
     },
     {
       "id": "U25",
       "title": "Compare stable and buggy second reply timestamp",
       "status": "passed",
-      "duration_ms": 2454,
+      "duration_ms": 2425,
       "browser": "151.0.7922.34"
     },
     {
       "id": "U26",
       "title": "Compare stable and buggy ownership after reopening",
       "status": "passed",
-      "duration_ms": 2219,
+      "duration_ms": 2236,
       "browser": "151.0.7922.34"
     },
     {
       "id": "U27",
       "title": "Export a manual verdict, notes and redacted HTTP evidence",
       "status": "passed",
-      "duration_ms": 2547,
+      "duration_ms": 2085,
       "browser": "151.0.7922.34"
     },
     {
       "id": "U28",
       "title": "Challenge reveals the hidden defect once and keeps the result after reset",
       "status": "passed",
-      "duration_ms": 3210,
+      "duration_ms": 3263,
       "browser": "151.0.7922.34"
     },
     {
       "id": "U29",
       "title": "Retry a failed playground startup without reloading the page",
       "status": "passed",
-      "duration_ms": 1734,
+      "duration_ms": 1587,
       "browser": "151.0.7922.34"
     },
     {
       "id": "U30",
       "title": "Advance an urgent ticket past its deadline on a narrow screen",
       "status": "passed",
-      "duration_ms": 1903,
+      "duration_ms": 1933,
       "browser": "151.0.7922.34"
     },
     {
       "id": "U09",
       "title": "Combine subject and number searches with queue filters",
       "status": "passed",
-      "duration_ms": 2869,
+      "duration_ms": 3073,
       "browser": "151.0.7922.34"
     },
     {
       "id": "U10",
       "title": "Filter by metrics and sort unanswered tickets by deadline",
       "status": "passed",
-      "duration_ms": 1656,
+      "duration_ms": 1760,
       "browser": "151.0.7922.34"
     },
     {
       "id": "U11",
       "title": "Transfer a conversation and reply to the latest comment before resolving",
       "status": "passed",
-      "duration_ms": 2512,
+      "duration_ms": 2451,
       "browser": "151.0.7922.34"
     },
     {
       "id": "U12",
       "title": "Isolate unsent drafts across tickets, profiles and refreshes",
       "status": "passed",
-      "duration_ms": 2017,
+      "duration_ms": 2149,
       "browser": "151.0.7922.34"
     },
     {
       "id": "U13",
       "title": "Keep an agent draft after a concurrent customer comment",
       "status": "passed",
-      "duration_ms": 1973,
+      "duration_ms": 2218,
       "browser": "151.0.7922.34"
     },
     {
       "id": "U14",
       "title": "Ignore a delayed profile queue when the filter changes",
       "status": "passed",
-      "duration_ms": 1445,
+      "duration_ms": 1432,
       "browser": "151.0.7922.34"
     },
     {
       "id": "U15",
       "title": "Remove old controls on a detail error and retry the selected ticket",
       "status": "passed",
-      "duration_ms": 1462,
+      "duration_ms": 1682,
       "browser": "151.0.7922.34"
     },
     {
       "id": "U16",
       "title": "Navigate a 26-ticket queue and reset pagination on search",
       "status": "passed",
-      "duration_ms": 2969,
+      "duration_ms": 3358,
       "browser": "151.0.7922.34"
     },
     {
       "id": "U17",
       "title": "Filter, comment and create from the mobile queue",
       "status": "passed",
-      "duration_ms": 2136,
+      "duration_ms": 2027,
       "browser": "151.0.7922.34"
     },
     {
       "id": "U18",
       "title": "Preserve early search input while the profile catalog loads",
       "status": "passed",
-      "duration_ms": 1578,
+      "duration_ms": 1426,
       "browser": "151.0.7922.34"
     },
     {
       "id": "U19",
       "title": "Scroll to the selected mobile ticket after delayed details arrive",
       "status": "passed",
-      "duration_ms": 1658,
+      "duration_ms": 1499,
       "browser": "151.0.7922.34"
     },
     {
       "id": "U20",
       "title": "Prioritize the longest wait and filter answered tickets on mobile",
       "status": "passed",
-      "duration_ms": 1733,
+      "duration_ms": 1668,
       "browser": "151.0.7922.34"
     },
     {
       "id": "U21",
       "title": "Keep an unanswered follow-up in the waiting queue through transfer",
       "status": "passed",
-      "duration_ms": 2447,
+      "duration_ms": 2361,
       "browser": "151.0.7922.34"
     },
     {
       "id": "U31",
       "title": "Preserve the original case after editing the catalog during a run",
       "status": "passed",
-      "duration_ms": 2123,
+      "duration_ms": 2118,
       "browser": "151.0.7922.34"
     },
     {
       "id": "U32",
       "title": "Compare case revisions, changed outcomes, additions and removals",
       "status": "passed",
-      "duration_ms": 1571,
+      "duration_ms": 1715,
       "browser": "151.0.7922.34"
     },
     {
       "id": "U33",
       "title": "Link a defect to a finished failed result and export a Markdown report",
       "status": "passed",
-      "duration_ms": 2402,
+      "duration_ms": 5480,
       "browser": "151.0.7922.34"
     },
     {
       "id": "U34",
       "title": "Turn a real Buggy failure into a defect and document its retest",
       "status": "passed",
-      "duration_ms": 3538,
+      "duration_ms": 2860,
       "browser": "151.0.7922.34"
     },
     {
       "id": "U35",
       "title": "Reopen a manually recorded defect and retain the failing retest note",
       "status": "passed",
-      "duration_ms": 2434,
+      "duration_ms": 2179,
       "browser": "151.0.7922.34"
     },
     {
       "id": "U36",
       "title": "Select filtered cases and return to tickets on a narrow screen",
       "status": "passed",
-      "duration_ms": 2576,
+      "duration_ms": 2267,
       "browser": "151.0.7922.34"
     },
     {
       "id": "U37",
       "title": "Keep Russian and dark settings across pages without changing case content",
       "status": "passed",
-      "duration_ms": 2140,
+      "duration_ms": 2146,
       "browser": "151.0.7922.34"
     },
     {
       "id": "U38",
       "title": "Restrict global ticket search to the active customer and open the exact ticket",
       "status": "passed",
-      "duration_ms": 2670,
+      "duration_ms": 2172,
       "browser": "151.0.7922.34"
     },
     {
       "id": "U39",
       "title": "Search cases, runs and defects when ticket search is unavailable",
       "status": "passed",
-      "duration_ms": 2188,
+      "duration_ms": 2010,
       "browser": "151.0.7922.34"
     },
     {
       "id": "U40",
       "title": "Keep the original version and draft when switching languages during a conflicting edit",
       "status": "passed",
-      "duration_ms": 1704,
+      "duration_ms": 1712,
       "browser": "151.0.7922.34"
     }
   ]

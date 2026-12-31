@@ -1,5 +1,5 @@
 {
-  "started": "2026-12-29T14:54:52.145561+00:00",
+  "started": "2026-12-31T09:19:20.580380+00:00",
   "python": "3.13.5",
   "platform": "Windows",
   "packages": {
@@ -16,22 +16,22 @@
     "baseline": {
       "status": "passed",
       "exit_code": 0,
-      "duration_ms": 2736
+      "duration_ms": 10952
     },
     "pytest": {
       "status": "passed",
       "exit_code": 0,
-      "duration_ms": 50135
+      "duration_ms": 44966
     },
     "collection": {
       "status": "passed",
       "exit_code": 0,
-      "duration_ms": 1566
+      "duration_ms": 1695
     },
     "ui": {
       "status": "passed",
       "exit_code": 0,
-      "duration_ms": 109000
+      "duration_ms": 116685
     }
   },
   "baseline": true,
@@ -41,10 +41,10 @@
     "pytest",
     "ui"
   ],
-  "finished": "2026-12-29T14:57:35.745270+00:00",
+  "finished": "2026-12-31T09:22:15.108504+00:00",
   "links": {
-    "matched": 75,
-    "cases": 75,
+    "matched": 91,
+    "cases": 91,
     "errors": [],
     "not_run": 0
   }

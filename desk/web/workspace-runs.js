@@ -61,7 +61,7 @@ function comparison(run,others) {
 }
 
 function execution(run,others,initial) {
-  let selected=initial || run.items[0].case.id;
+  let selected=run.items.some(i=>i.case.id===initial) ? initial : run.items[0].case.id;
   const container=div('execution');
   const current=()=>run.items.find(item=>item.case.id===selected);
   const show=()=>{

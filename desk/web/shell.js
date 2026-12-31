@@ -2,10 +2,12 @@
 const root = document.documentElement;
 const byId = id => document.getElementById(id);
 const nav = [
+  ['/workspace#dashboard','Dashboard','Сводка','M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z'],
   ['/', 'Tickets','Заявки','M3 5h18v5a2 2 0 0 0 0 4v5H3v-5a2 2 0 0 0 0-4z M14 6v2m0 3v2m0 3v2'],
   ['/workspace#cases','Test cases','Тест-кейсы','M5 4h14v16H5z M8 9l2 2 5-5 M8 15h8'],
   ['/workspace#runs','Test runs','Прогоны','M5 4l15 8-15 8z'],
   ['/workspace#defects','Defects','Дефекты','M7 9h10v7a5 5 0 0 1-10 0z M9 9V7a3 3 0 0 1 6 0v2 M4 7l3 3m10 0 3-3M3 14h4m10 0h4M4 20l3-3m10 0 3 3'],
+  ['/workspace#analytics','Analytics','Аналитика','M4 3v17h17 M8 15v-4 M13 15V6 M18 15V9'],
   ['/playground','Playground','Полигон','M9 3h6 M10 3v7L4 20h16l-6-10V3 M8 14h8']
 ];
 const icon = d => '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+d+'"/></svg>';
@@ -33,7 +35,10 @@ const lang = byId('shellLang'), input = byId('shellSearch'), results = byId('she
 const narrow = matchMedia('(max-width:740px)');
 const small = matchMedia('(max-width:1099px)');
 const links = [...sidebar.querySelectorAll('a')];
+const playgroundLink = sidebar.querySelector('a[href="/playground"]');
 const translate = (en,ru) => lang.value==='ru' ? ru : en;
+const navLabels = new Map(nav.map(([href,en,ru])=>[href,[en,ru]]));
+const navLabel = href => translate(...navLabels.get(href));
 const currentProfile = () => byId('user')?.value || sessionStorage.getItem('deskflow.profile') || 'mark';
 function markPage(){
   const url = location.pathname==='/workspace' ? '/workspace'+(location.hash.split('/')[0] || '#cases') : location.pathname;
@@ -53,11 +58,11 @@ function layout(){
   if(lab){
     // Keep only one playground link and preserve the direct mobile shortcut.
     if(small.matches){
-      links[4].remove();
+      playgroundLink.remove();
       bar.append(lab);
     }else{
       lab.remove();
-      sidebar.querySelector('nav').append(links[4]);
+      sidebar.querySelector('nav').append(playgroundLink);
     }
   }
 }
@@ -71,7 +76,7 @@ function setTheme(value){
 }
 function setLanguage(value){
   lang.value = root.lang = value==='ru'?'ru':'en';
-  links.forEach((a,i)=>a.querySelector('span').textContent=translate(nav[i][1],nav[i][2]));
+  links.forEach(a=>a.querySelector('span').textContent=navLabel(a.getAttribute('href')));
   if(lab) lab.textContent=translate('QA Playground','Полигон QA');
   menu.setAttribute('aria-label',translate('Menu','Меню'));
   lang.setAttribute('aria-label',translate('Language','Язык'));
@@ -106,16 +111,22 @@ async function search(){
   if(signal.aborted || profile!==currentProfile()) return;
   results.replaceChildren();
   const [tickets,qa] = responses.map(response=>response.value || {});
-  [tickets.items,qa.cases,qa.runs,qa.defects].forEach((group,i)=>{
+  const groups = [
+    ['/',tickets.items],
+    ['/workspace#cases',qa.cases],
+    ['/workspace#runs',qa.runs],
+    ['/workspace#defects',qa.defects]
+  ];
+  for(const [href,group] of groups){
     for(const row of group || []){
       const link=document.createElement('a');
-      link.href=i?nav[i][0]+'/'+row.id:'/?'+new URLSearchParams({ticket:row.id,profile});
+      link.href=href==='/'?'/?'+new URLSearchParams({ticket:row.id,profile}):href+'/'+row.id;
       const label=document.createElement('small');
-      label.textContent=translate(nav[i][1],nav[i][2])+' · '+(row.code || '#'+row.id);
+      label.textContent=navLabel(href)+' · '+(row.code || '#'+row.id);
       link.append(label,row.title || row.name);
       results.append(link);
     }
-  });
+  }
   if(responses.some(g=>g.status==='rejected')) results.append(translate('Some sources unavailable','Часть источников недоступна'));
   if(!results.childElementCount && !results.textContent) results.textContent=translate('No results','Ничего не найдено');
 }

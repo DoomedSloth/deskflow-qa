@@ -13,6 +13,7 @@ export function label(key) {
     high:['High','Высокая'],medium:['Medium','Средняя'],low:['Low','Низкая'],
     manual:['Manual','Вручную'],run:['Test run','Прогон'],playground:['QA Playground','QA Playground'],
     finished:['Finished','Завершён'],active:['Active','В процессе'],
+    dashboard:['Dashboard','Сводка'],analytics:['Analytics','Аналитика'],
     cases:['Test cases','Тест-кейсы'],runs:['Test runs','Прогоны'],defects:['Defects','Дефекты']
   };
   return Object.hasOwn(values,key) ? t(...values[key]) : key;
@@ -61,6 +62,8 @@ export function icon(name) {
   const svg = document.createElementNS('http://www.w3.org/2000/svg','svg');
   const path = document.createElementNS(svg.namespaceURI,'path');
   path.setAttribute('d',{
+    refresh:'M20 5v6h-6 M20 11a8 8 0 1 0-1 6',trend:'M3 17l7-7 4 4 7-8 M15 6h6v6',
+    alert:'M12 3 2 20h20z M12 10v3 M12 16v.2',clock:'M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0 M12 6v6l4 2',
     add:'M12 5v14 M5 12h14',run:'M6 4v16l13-8z',search:'M16 16l5 5 M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0',
     download:'M4 16v4h16v-4 M12 3v12 M7 10l5 5 5-5',
     edit:'M4 20l5-1L21 7l-4-4L5 15z M14 6l4 4',list:'M9 6h12M9 12h12M9 18h12M3 6h1M3 12h1M3 18h1'

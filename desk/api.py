@@ -198,7 +198,7 @@ def create_app(path):
         finally:
             lab.close()
 
-    app = FastAPI(title="DeskFlow API", version="1.4", redoc_url=None, lifespan=lifespan,
+    app = FastAPI(title="DeskFlow API", version="1.5", redoc_url=None, lifespan=lifespan,
                   description="Set X-User to ira, oleg, mark, or nina to select a demo profile.")
     app.state.lab = lab
     register_lab(app, lab)

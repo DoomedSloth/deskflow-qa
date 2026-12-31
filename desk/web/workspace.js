@@ -3,6 +3,8 @@ import {casesPage} from './workspace-cases.js';
 import {runsPage} from './workspace-runs.js';
 import {defectsPage} from './workspace-defects.js';
 
+import {analyticsPage} from './analytics.js';
+
 const view=document.getElementById('view');
 let revision=0;
 
@@ -19,7 +21,8 @@ async function navigate(changeLanguage=false) {
   try {
     if(id && !/^(?:new|[1-9]\d*)$/.test(id)) throw {code:'missing'};
     let content;
-    if(section==='runs') content=await runsPage(id,Number(selected),original);
+    if(section==='runs') content=await runsPage(id,Number(selected || new URLSearchParams(query).get('case')),original);
+    else if(section==='analytics'||section==='dashboard') content=await analyticsPage(section,changeLanguage);
     else if(section==='defects') content=await defectsPage(id,new URLSearchParams(query),changeLanguage,original);
     else if(section==='cases') content=await casesPage(id,edit==='edit',false,original);
     else throw {code:'missing'};

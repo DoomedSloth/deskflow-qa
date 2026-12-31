@@ -40,11 +40,12 @@ SCHEMA = (
 def manual_cases():
     modules = [(6, "Ticket API"), (9, "Assignment"), (12, "First response SLA"),
                (18, "Ticket lifecycle"), (22, "Queue"), (29, "Collaboration"),
-               (33, "Queue"), (36, "SQLite"), (45, "Queue"), (60, "Playground")]
+               (33, "Queue"), (36, "SQLite"), (45, "Queue"), (60, "Playground"),
+               (75, "Workspace")]
     with MANUAL.open(encoding="utf-8-sig", newline="") as file:
         for row in csv.DictReader(file, delimiter=";"):
             number = int(row["id"][1:])
-            module = next((name for end, name in modules if number <= end), "Workspace")
+            module = next((name for end, name in modules if number <= end), "Analytics")
             title = row["steps"].split(". ")[0].rstrip(".")[:160]
             yield {**row, "module": module, "title": title}
 

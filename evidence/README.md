@@ -2,19 +2,19 @@
 
 [Project overview](../README.md) · [Test plan](../qa/README.md) · [Standalone HTML report](DeskFlow-QA.html) · [Environment](run.json)
 
-**29 December 2026** · Windows · Python 3.13.5 · pytest 8.4.2 · Playwright 1.62.1 · Chromium headless shell 151.0.7922.34
+**31 December 2026** · Windows · Python 3.13.5 · pytest 8.4.2 · Playwright 1.62.1 · Chromium headless shell 151.0.7922.34
 
-This snapshot records a local DeskFlow 1.4 run. Historical browser failures and the earlier queue benchmark are identified separately below. Download `DeskFlow-QA.html` and open it in a browser to filter the results and inspect failure details.
+This snapshot records a local DeskFlow 1.5 run. Historical browser failures and the earlier queue benchmark are identified separately below. Download `DeskFlow-QA.html` and open it in a browser to filter the results and inspect failure details.
 
 | Area | Observed result | Evidence |
 |---|---|---|
-| Current app | 159 passed, no skips or errors | [JUnit XML](pytest.xml) |
+| Current app | 166 passed, no skips or errors | [JUnit XML](pytest.xml) |
 | Temporary RC1 copy | 3 passed, 4 detected the seeded defects | [RC1 JUnit XML](baseline.xml) |
-| Coverage of the `desk` package | 725 of 725 executable lines, 88 of 88 branches | [Coverage JSON](coverage.json) |
-| Browser | All 40 scenarios passed | [Playwright results](browser.json) |
+| Coverage of the `desk` package | 801 of 801 executable lines, 98 of 98 branches | [Coverage JSON](coverage.json) |
+| Browser | All 49 scenarios passed | [Playwright results](browser.json) |
 | API collection | All 22 responses matched expectations | [HTTPX results](collection.json) |
 
-The seven regression checks are part of the 159 pytest cases. The browser and collection runs are separate. The [75 manual cases](../qa/manual.csv) describe expected results and have no recorded execution status. All 75 references matched automated results with zero link errors. The counts in [run.json](run.json) describe traceability only.
+The seven regression checks are part of the 166 pytest cases. The browser and collection runs are separate. The [91 manual cases](../qa/manual.csv) describe expected results and have no recorded execution status. All 91 references matched automated results with zero link errors. The counts in [run.json](run.json) describe traceability only.
 
 ### What this run exercised
 
@@ -24,6 +24,20 @@ The seven regression checks are part of the 159 pytest cases. The browser and co
 - [Storage checks](../tests/test_storage.py) compare the API against SQL and deliberately damage temporary histories to check the audits. [Reporting tests](../tests/test_reporting.py) simulate stale files, partial collections, malformed coverage, inconsistent browser results and invalid case links.
 
 The HTML groups current pytest results by module. The coverage denominator includes only the Python package `desk`. Browser behavior, startup code, QA utilities and missing requirements fall outside that measure. The HTTPX replay checks status codes and JSON fields. The Postman JavaScript, GitHub-hosted CI, Docker and physical mobile devices were outside the saved run.
+
+## Dashboard and release analytics
+
+The totals include seven [Python checks](../tests/test_analytics.py) and nine [browser checks](../tests/ui/analytics.spec.js). Select **Show analytics tests** in the HTML report for the Python results. M76–M91 link the manual catalog to these checks.
+
+The dashboard reads completed manual runs in the selected database. These automated tests create their own temporary records. The [optional example database](../README.md#dashboard-and-release-analytics) contains fictional outcomes and contributes no results to this report.
+
+| Checks | What the scenario verifies |
+|---|---|
+| U41–U42 | A fresh dashboard shows no fabricated release. A new run appears as active. Refresh follows a critical defect through retest and closure, updating severity and status totals. |
+| U43–U44 | A blocked and skipped release has no pass rate. A blocked rerun supersedes the older failure for that case. The completed run link excludes work in progress. |
+| U45 | Moving from one pass in three to two passes in three yields +33.3 percentage points. A missing case and an explicit skip remain distinct. A result link opens the correct run item. |
+| U46–U47 | The export retains the entire release pair, case revisions and source run IDs despite the module filter. The trend supports keyboard selection and nonadjacent comparisons. |
+| U48–U49 | Refresh recovers after a 503. The Russian dark layout fits at 390 px and preserves the original case title. |
 
 ## QA workspace
 
@@ -36,7 +50,7 @@ The current totals include eight [workspace API tests](../tests/test_workspace.p
 | U34 | A Buggy DF-02 resolution produced a Fail draft for M54. A Stable retest returned 409 before closure. The saved defect contained no lab session ID. |
 | U35 | Reopening preserved the failing retest note across a reload. |
 | U36–U37 | A 390 px viewport supported selection, filtering, a skipped result and returning to tickets. Theme and language choices persisted while stored case text remained unchanged. |
-| U38–U39 | Irina could open her own ticket from search. Another customer's ticket stayed hidden. When ticket search failed, QA links were still available. |
+| U38–U39 | Irina could open her own ticket from search. Another customer's ticket stayed hidden. During a simulated ticket search outage, each QA record kept its correct title, type label, identifier and destination. U39 caught a navigation ordering regression in an earlier local run and passed after the fix. |
 | U40 | A language change during a conflicting edit preserved the original case version. The API rejected the stale save with 409 and the editor retained the local draft. |
 
 ## QA Playground
@@ -65,7 +79,7 @@ The [earlier Linux CI run](https://github.com/DoomedSloth/deskflow-qa/actions/ru
 
 To repeat the comparison, extract a clean `git archive` of `d16d447` into a separate directory. Copy only the current [start.js](../tests/ui/start.js) and [queue.spec.js](../tests/ui/queue.spec.js) into that copy's `tests/ui/`. Install the dependencies as described in [Browser tests](../README.md#browser-tests). From each project root, run `python -m qa.browser -g "U18|U19"` with the same browser. Expect two failures in the older app and two passes in the corrected app.
 
-A separate local repeat during the 1.2 update passed 10 of 10 executions with `python -m qa.browser -g "U09|U17" --repeat-each=5`. Those repetitions are outside the 40-scenario total above.
+A separate local repeat during the 1.2 update passed 10 of 10 executions with `python -m qa.browser -g "U09|U17" --repeat-each=5`. Those repetitions are outside the 49-scenario total above.
 
 ## Can the tests detect a regression?
 

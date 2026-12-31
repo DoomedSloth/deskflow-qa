@@ -14,7 +14,7 @@ GROUPS = {"test_sla":"Rules and SLA", "test_api":"REST API", "test_workflow":"Wo
           "test_storage":"SQLite", "test_concurrent":"Concurrency", "test_demo":"Demo app",
           "test_queue":"Queue search", "test_collaboration":"Handoffs and comments",
           "test_reporting":"QA reports", "test_playground":"QA Playground",
-          "test_workspace":"QA Workspace"}
+          "test_workspace":"QA Workspace", "test_analytics":"Release analytics"}
 
 
 def tests(cases):

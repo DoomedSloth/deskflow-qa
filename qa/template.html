@@ -24,7 +24,11 @@ input,select{font:inherit;padding:9px 13px;border:1px solid #d6d4e4;border-radiu
 #linkWarnings{overflow-wrap:anywhere}
 #linkSummary{font-size:15px}
 details{border-top:1px solid #e1e3eb;padding:12px 0}details:first-child{border-top:0}summary{cursor:pointer;color:#5843a8;font-weight:600}
-#workspaceChecks{margin-bottom:14px}#stages{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px;margin:20px 0}
+#suiteCards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,285px),1fr));gap:14px}
+#suiteCards .box:not([hidden]){display:flex;flex-direction:column;align-items:flex-start}
+#suiteCards .muted{margin-top:14px}
+#suiteCards h3{margin-bottom:0}
+#suiteCards button{margin-top:auto}#stages{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px;margin:20px 0}
 #stages article{border-radius:12px;padding:14px 18px}
 #stages strong{display:block;margin:4px 0;text-transform:capitalize}
 #stages .failed{border-color:#d17a68;background:#fff6f3}
@@ -41,6 +45,13 @@ footer{padding:24px 0;border-top:1px solid #d9dce6;margin-top:40px}
 <main class="wrap">
 <section id="stages" aria-label="Run stages"></section>
 <p id="traceBanner" class="box"><a href="#manual"></a></p>
+<div id="suiteCards">
+<section id="analyticsChecks" class="box" hidden>
+<h3>Release analytics</h3>
+<p id="analyticsSummary"></p>
+<button id="analyticsTests">Show analytics tests</button>
+<p class="muted">The sample dashboard uses fictional run data. The checks here use isolated databases.</p>
+</section>
 <section id="workspaceChecks" class="box" hidden>
 <h3>QA Workspace</h3>
 <p id="workspaceSummary"></p>
@@ -53,6 +64,7 @@ footer{padding:24px 0;border-top:1px solid #d9dce6;margin-top:40px}
 <button id="practiceTests">Show playground tests</button>
 <p class="muted">Stable follows the standard rules. Buggy intentionally reproduces four defects. Challenge hides one. A passing test confirms the behavior expected for that mode.</p>
 </section>
+</div>
 <section id="tests"><h2>pytest results</h2>
 <p>Each API test uses its own SQLite database. A clock fixture controls response deadlines. Two threads compete for 25 claims, then exercise transfer versus reply and comment versus resolution.</p>
 <div class="filters"><select id="group" aria-label="Group"><option value="">All groups</option></select>
@@ -100,23 +112,17 @@ $('branches').textContent=ratio(data.totals.covered_branches,data.totals.num_bra
 $('extra').textContent=data.ui.length?passed(data.ui):pct(data.totals.percent_covered);
 $('extraLabel').textContent=data.ui.length?'Playwright checks passed':'Coverage of desk';
 $('subtitle').textContent=new Date(data.run.started).toUTCString()+'   ·   Python '+data.run.python+'   ·   pytest '+data.run.packages.pytest+'   ·   pytest-cov '+data.run.packages['pytest-cov'];
-const workspaceChecks=data.tests.filter(r=>r.group==='QA Workspace');
-if(workspaceChecks.length){
- $('workspaceChecks').hidden=false;
- $('workspaceSummary').textContent=passed(workspaceChecks)+' API checks passed for the case catalog, frozen run results and defect history.';
- $('workspaceTests').onclick=()=>{
-  $('group').value='QA Workspace';
-  $('search').value=$('outcome').value='';
-  filter();
-  location.hash='tests';
- };
-}
-const practice=data.tests.filter(r=>r.group==='QA Playground');
-if(practice.length){
- $('practice').hidden=false;
- $('practiceSummary').textContent=passed(practice)+' API checks passed. The lab uses a virtual clock and a separate temporary database for each session.';
- $('practiceTests').onclick=()=>{
-  $('group').value='QA Playground';
+for(const [group,section,prefix,description] of [
+ ['Release analytics','analyticsChecks','analytics','checks passed for release aggregation, defect counts and activity.'],
+ ['QA Workspace','workspaceChecks','workspace','checks passed for the case catalog, frozen run results and defect history.'],
+ ['QA Playground','practice','practice','checks passed for isolated practice sessions and the virtual clock.']
+]){
+ const checks=data.tests.filter(r=>r.group===group);
+ if(!checks.length)continue;
+ $(section).hidden=false;
+ $(prefix+'Summary').textContent=passed(checks)+' '+description;
+ $(prefix+'Tests').onclick=()=>{
+  $('group').value=group;
   $('search').value=$('outcome').value='';
   filter();
   location.hash='tests';

@@ -219,8 +219,12 @@ test('U39 Search cases, runs and defects when ticket search is unavailable',asyn
   await p.locator('#shellSearch').fill('Zebra');
   const results=p.locator('#shellResults');
   await expect(results).toContainText('unavailable');
-  for(const [section,item] of [['cases',a],['runs',run],['defects',defect]]){
-    await expect(results.locator('a[href="/workspace#'+section+'/'+item.id+'"]')).toBeVisible();
+  await expect(results.locator('a')).toHaveCount(3);
+  for(const [section,label,item] of [['cases','Test cases',a],['runs','Test runs',run],['defects','Defects',defect]]){
+    const link=results.locator('a').filter({hasText:item.title || item.name});
+    await expect(link).toBeVisible();
+    await expect(link.locator('small')).toHaveText(label+' · '+(item.code || '#'+item.id));
+    await expect(link).toHaveAttribute('href','/workspace#'+section+'/'+item.id);
   }
   await results.locator('a[href*="#defects/"]').click();
   await expect(p.locator('#recordTitle')).toHaveText('Zebra report');
