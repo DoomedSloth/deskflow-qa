@@ -224,24 +224,35 @@ async function holdResponse(page, pattern) {
   let release, started;
   const gate = new Promise(resolve => { release = resolve; });
   const held = new Promise(resolve => { started = resolve; });
+  // Keep interception active while the page starts its next request.
+  let first = true;
   await page.route(pattern, async route => {
+    if (!first) return route.continue();
+    first = false;
     const response = await route.fetch();
     started();
     await gate;
     await route.fulfill({response});
-  }, {times:1});
+  });
   return {held, release};
 }
 
 test('U18 Preserve early search input while the profile catalog loads', async ({page}) => {
   const catalog = await holdResponse(page,'**/api/catalog');
+  let queue;
   try {
     await page.reload();
     await catalog.held;
     await page.locator('#search').fill('NOTIFICATION');
+    await expect(page.locator('#user')).toBeDisabled();
+    queue = page.waitForResponse(response => {
+      const url = new URL(response.url());
+      return url.pathname === '/api/queue' && url.searchParams.get('q') === 'NOTIFICATION';
+    });
   } finally {
     catalog.release();
   }
+  expect((await queue).status()).toBe(200);
   await expect(page.locator('#user')).toBeEnabled();
   await expect(page.locator('#search')).toHaveValue('NOTIFICATION');
   await expect(page.locator('.entry b')).toHaveText(['Notification settings']);
