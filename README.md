@@ -64,9 +64,21 @@ Open [QA Playground](http://127.0.0.1:8774/playground) from the ticket queue aft
 
 **Reset** clears the ticket and restores the clock. Notes and verdicts are kept per scenario in the current page. Changing mode or starting a new session clears them. Idle sessions expire after 30 minutes of real time. The practice clock can move forward without expiring the session.
 
+### API Studio and SQL Inspector
+
+Open [API Studio](http://127.0.0.1:8774/studio) to send requests and inspect the same temporary SQLite database. Use fictional data. The session starts in **Stable** and leaves the regular queue untouched.
+
+1. Choose **Create ticket**, edit the JSON and send it. Compare HTTP 201 with the title, version and NULL fields in **Ticket**.
+2. Select **Claim ticket** and send it as Mark. Restore the claim from history, set **Expected status** to 409 and resend the original version. Check **Event history** for exactly one claim.
+3. Reset the ticket and choose **Run DF-03**. In Stable, two replies leave the first reply time at 10:30 UTC. Switch to **Buggy** and repeat. The first reply audit shows 11:30 stored against 10:30 expected, even though both replies succeeded.
+4. Download **JSON** before changing sessions. It includes requests, responses, timings and the current inspection. The session ID is hidden, but your ticket text is included.
+5. Open the defect draft from the Buggy finding. Review case M55 and both timestamps. Only saving the form adds a defect to the workspace.
+
+![API Studio and SQL Inspector with a practice ticket](docs/api-studio.png)
+
 ### QA workspace
 
-Open [Test cases](http://127.0.0.1:8774/workspace#cases). The catalog starts with 91 examples from [manual.csv](qa/manual.csv). Create a case or select existing cases, choose **New run**, and enter a run name and release. A run stores the exact case text and version at creation. Editing the catalog leaves earlier runs intact.
+Open [Test cases](http://127.0.0.1:8774/workspace#cases). The catalog starts with 109 examples from [manual.csv](qa/manual.csv). Create a case or select existing cases, choose **New run**, and enter a run name and release. A run stores the exact case text and version at creation. Editing the catalog leaves earlier runs intact.
 
 - Record Passed, Failed, Blocked or Skipped with notes. Finish once every case has a result. Compare another run to see added and removed cases, version changes and changed outcomes. Download a Markdown summary for the selected run.
 - File a defect from a failed result, directly from **Defects**, or after marking a completed Playground scenario **Fail**. For a reproducible example, run DF-02 in Buggy and inspect the prefilled M54 draft. Review it before saving. The lab session ID stays out of the defect.
@@ -112,6 +124,7 @@ Stop the server and back up the existing database before first launch. The defau
 | [Collaboration](tests/test_collaboration.py) | 22 | A handoff loses context or an agent resolves an unanswered comment |
 | [SQLite](tests/test_storage.py) | 13 | A failed history write leaves the ticket partially updated |
 | [Concurrency](tests/test_concurrent.py) | 3 | Competing actions both succeed on the same version |
+| [API Studio and SQL Inspector](tests/test_studio.py) | 7 | A query reads another session or misses a discrepancy between the ticket and its history |
 | [QA Playground](tests/test_playground.py) | 22 | A training fault affects real tickets, an old claim reaches a new ticket or a challenge allows another guess |
 | [Release analytics](tests/test_analytics.py) | 7 | Reruns distort rates or counts mix different snapshots |
 | [QA workspace](tests/test_workspace.py) | 8 | Another edit overwrites a case, a finished run changes or a defect loses its history |
@@ -130,7 +143,7 @@ python -m pytest --cov=desk --cov-branch --cov-report=term-missing
 
 Run `python -m qa.check` to generate JUnit XML, coverage JSON and an HTML report in `artifacts/`. Add `--baseline` to verify the four seeded defects first and `--collection` for the HTTPX replay. The runner checks the exact set of expected failures in a temporary copy. All tests must pass against the current app. Local runs leave the [saved results](evidence/README.md) unchanged.
 
-Open [the saved HTML report](evidence/DeskFlow-QA.html) locally to explore the results. Follow the link summary to 91 [manual cases](qa/manual.csv). Filter by priority, automated outcome or ID. Expand a case to inspect its related pytest parameters or jump to its browser check. These outcomes describe automated checks only. Manual execution is unrecorded.
+Open [the saved HTML report](evidence/DeskFlow-QA.html) locally to explore the results. Follow the link summary to 109 [manual cases](qa/manual.csv). Filter by priority, automated outcome or ID. Expand a case to inspect its related pytest parameters or jump to its browser check. These outcomes describe automated checks only. Manual execution is unrecorded.
 
 ## Browser tests
 
@@ -142,7 +155,7 @@ npx playwright install chromium
 python -m qa.check --baseline --collection --ui
 ```
 
-Each of the 49 scenarios gets a fresh database and local server. To use an installed Google Chrome on Windows, set `$env:QA_BROWSER="chrome"` in PowerShell before running the browser tests. Use `python -m qa.browser` to run them separately.
+Each of the 60 scenarios gets a fresh database and local server. To use an installed Google Chrome on Windows, set `$env:QA_BROWSER="chrome"` in PowerShell before running the browser tests. Use `python -m qa.browser` to run them separately.
 
 [Two timing regressions](evidence/README.md#browser-regressions) have focused checks. U18 delays the profile catalog while the user types. U19 delays the selected ticket on a narrow screen. Run `python -m qa.browser -g "U18|U19"` to isolate them.
 
@@ -151,6 +164,8 @@ Run `python -m pytest tests/test_playground.py -q` for the practice API and `pyt
 Use `python -m qa.browser workspace.spec.js` for the ten workspace scenarios, including a real Playground failure followed by a Stable retest, a downloaded run summary and a conflicting case edit during a language change.
 
 Run `python -m qa.browser analytics.spec.js` for nine dashboard and release checks, including empty states, rounding, export, recovery and mobile navigation.
+
+Run `python -m qa.browser studio.spec.js` for eleven checks of the request editor, SQL results, expired sessions, JSON export and mobile navigation.
 
 ## API and Docker
 
@@ -165,7 +180,7 @@ curl -H 'X-User: mark' -H 'Content-Type: application/json' \
   'http://127.0.0.1:8774/api/tickets/3/actions'
 ```
 
-In API 1.5, the queue returns matching `items`, the filtered count `total` and profile-wide `stats` including `waiting`. Queue items and full ticket responses include `waiting_since` in Unix seconds or `null`. The legacy `GET /api/tickets` list keeps the previous shape. A successful transfer increments the version and adds one event. Sending the previous version again returns 409 `stale`. The [test plan](qa/README.md) lists action rules and error codes.
+In API 1.6, the queue returns matching `items`, the filtered count `total` and profile-wide `stats` including `waiting`. Queue items and full ticket responses include `waiting_since` in Unix seconds or `null`. The legacy `GET /api/tickets` list keeps the previous shape. A successful transfer increments the version and adds one event. Sending the previous version again returns 409 `stale`. The [test plan](qa/README.md) lists action rules and error codes.
 
 Run the 22 [Postman requests](qa/DeskFlow.postman_collection.json) in order. Alternatively, `python -m qa.collection` starts a temporary server and checks the same requests through HTTPX. Use Postman or Newman to execute the JavaScript assertions.
 

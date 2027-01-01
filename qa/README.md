@@ -16,7 +16,7 @@ Use the [project setup](../README.md#quick-start) and activate the virtual envir
 | `python -m qa.check --baseline --collection --ui` | Full local report including all browser scenarios |
 | `python -m qa.summary` | Markdown summary of available artifacts |
 
-The suite currently has 166 pytest cases, including parameter combinations and seven regression cases. Playwright runs 49 scenarios in isolated demos. Review the 91 [manual cases](manual.csv) separately. Their links identify related automated checks. Record manual outcomes with the build, profile, browser and evidence when executing them.
+The suite currently has 173 pytest cases, including parameter combinations and seven regression cases. Playwright runs 60 scenarios in isolated demos. Review the 109 [manual cases](manual.csv) separately. Their links identify related automated checks. Record manual outcomes with the build, profile, browser and evidence when executing them.
 
 ## Release risks
 
@@ -26,6 +26,7 @@ The suite currently has 166 pytest cases, including parameter combinations and s
 | P0 | An update disappears or an action happens twice | Compare the attempted version, response, persisted ticket and event sequence. Ensure all three competing action pairs have exactly one winner. |
 | P0 | The wrong agent responds or a follow-up is ignored | Transfer an unanswered comment, reject the former owner and block resolution until a reply. Inspect both profiles' histories. |
 | P0 | A faulty run appears successful | Check stage exit codes and artifacts. Inject missing files, empty coverage, a failed browser item or a failed middle request. |
+| P0 | A practice request changes the desk or hides a bad write | Compare the main queue before and after the lab request. Inspect a successful DF-03 reply against the event history. |
 | P1 | A queue hides work or loses a draft | Exercise deadline order, pagination, combined filters, in-app refresh, stale replies and profile switching. |
 | P2 | Layout impedes a common task | Check form usability, horizontal scrolling and navigation on a narrow viewport. |
 
@@ -55,7 +56,7 @@ The default page has 25 items, newest ID first. Check `limit` from 1 to 100 and 
 
 ### Waiting for a reply
 
-API 1.5 exposes `waiting_since` on queue items and full tickets. It is the timestamp (Unix seconds) of the first creation or customer comment after the latest agent reply, ordered by event version. If no such event exists, the value is null. A new customer message can start a wait on a ticket that already met its first response SLA. Later comments, claims and transfers preserve the start. A reply ends the wait. Reopening alone leaves it cleared.
+API 1.6 exposes `waiting_since` on queue items and full tickets. It is the timestamp (Unix seconds) of the first creation or customer comment after the latest agent reply, ordered by event version. If no such event exists, the value is null. A new customer message can start a wait on a ticket that already met its first response SLA. Later comments, claims and transfers preserve the start. A reply ends the wait. Reopening alone leaves it cleared.
 
 Use `needs_reply=true` to see current waits and `false` for the complement. Omit the filter to see both. With `sort=waiting`, the earliest start comes first, nulls last and higher IDs first among ties. Verify `stats.waiting` on each profile before and after filtering. Its scope is the whole visible queue. Check that another customer's ticket cannot affect that counter.
 
@@ -141,6 +142,24 @@ Run `python -m pytest tests/test_analytics.py -v` and `python -m qa.browser anal
 
 `GET /api/qa/analytics` reads one transactional snapshot. U41–U49 also cover a single release, keyboard trend selection, a temporary 503 error, Russian labels and a 390 px dark layout.
 
+## API Studio and SQL Inspector
+
+Run `python -m pytest tests/test_studio.py -v` for the query contract and `python -m qa.browser studio.spec.js` for U50–U60. Manual cases M92–M109 link to these checks.
+
+The editor sends real requests to one temporary lab. A malformed body stays in the editor. A valid but incomplete create body reaches the server and returns 422. Replaying a successful claim with the old version must return 409 without appending another event. Compare the selected expected status with the actual response independently of the SQL verdict.
+
+`GET /api/lab/{id}/inspect?view=ticket` reads one transaction. Each response includes the SQL, columns, rows, truncation flag, virtual clock, ticket ID and version. Only five fixed views are available. An unknown view or extra query parameter returns 422. A missing session returns 404.
+
+| View | Expected result |
+|---|---|
+| `ticket` (default) | Current ticket fields with explicit null values |
+| `history` | Latest 100 events by descending version, with a warning when older events are omitted |
+| [`versions`](sql/version_gaps.sql) | Discrepancies between the stored version and event sequence |
+| [`response`](sql/response_mismatches.sql) | Discrepancies between the stored first response and the first reply by version |
+| [`waiting`](sql/waiting_mismatches.sql) | Discrepancies between the stored wait and the earliest unanswered customer event |
+
+Zero audit rows mean success only when a ticket exists. Use **Run DF-03** on an empty session to compare Stable with Buggy. In Buggy, two successful replies produce a one-hour discrepancy. Verify both raw timestamps in the downloaded JSON. Session identifiers must stay out of responses displayed in the editor and exports. The export still contains submitted text. U60 checks that a DF-03 finding preselects M55 with both timestamps and that the workspace stays empty until Save.
+
 ## Read the report
 
 Open `artifacts/DeskFlow-QA.html` after `qa.check`. The runner removes its previous result files before starting. Stage cards show outcomes, durations, process exit codes and validation errors. Review failed or skipped cases with the result filter. Check the original assertion in the RC1 cards, inspect request paths and field values, or follow a manual case to its corresponding automated check. The HTML embeds the data and works offline.
@@ -151,7 +170,7 @@ Each row in [manual.csv](manual.csv) has a unique ID and one test reference. Use
 
 The report checks references against observed outcomes. Duplicate case IDs, missing references, ambiguous matches and absent targets in a completed suite produce diagnostics and a nonzero exit. Unrequested browser tests and absent tests in a filtered pytest run show *not run*. The runner treats pytest as potentially filtered when `PYTEST_ADDOPTS` is set. Clear it for a full reference audit. See `run.json` under `links` or run `python -m qa.summary`. These counts measure links to automated results. They never certify manual execution.
 
-Accept a full run only when every requested stage passes, the current suite has no failures or skips and all 22 requests and 49 browser scenarios pass, and all 91 manual references match. The temporary RC1 copy must fail exactly the four named checks in [defects.json](defects.json). A missing or malformed required artifact can fail the stage even when its process exits successfully. A stage marked *not requested* contributes no evidence.
+Accept a full run only when every requested stage passes, the current suite has no failures or skips and all 22 requests and 60 browser scenarios pass, and all 109 manual references match. The temporary RC1 copy must fail exactly the four named checks in [defects.json](defects.json). A missing or malformed required artifact can fail the stage even when its process exits successfully. A stage marked *not requested* contributes no evidence.
 
 CI isolates Python and browser jobs. Use the full local command for one combined report. Standalone replay commands update individual files. Rerun the full command before taking a new snapshot.
 

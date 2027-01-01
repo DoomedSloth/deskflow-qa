@@ -24,7 +24,7 @@ input,select{font:inherit;padding:9px 13px;border:1px solid #d6d4e4;border-radiu
 #linkWarnings{overflow-wrap:anywhere}
 #linkSummary{font-size:15px}
 details{border-top:1px solid #e1e3eb;padding:12px 0}details:first-child{border-top:0}summary{cursor:pointer;color:#5843a8;font-weight:600}
-#suiteCards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,285px),1fr));gap:14px}
+#suiteCards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,255px),1fr));gap:14px}
 #suiteCards .box:not([hidden]){display:flex;flex-direction:column;align-items:flex-start}
 #suiteCards .muted{margin-top:14px}
 #suiteCards h3{margin-bottom:0}
@@ -46,6 +46,12 @@ footer{padding:24px 0;border-top:1px solid #d9dce6;margin-top:40px}
 <section id="stages" aria-label="Run stages"></section>
 <p id="traceBanner" class="box"><a href="#manual"></a></p>
 <div id="suiteCards">
+<section id="studioChecks" class="box" hidden>
+<h3>API Studio and SQL Inspector</h3>
+<p id="studioSummary"></p>
+<button id="studioTests">Show Studio tests</button>
+<p class="muted">DF-03 deliberately changes the first reply time in Buggy. The test passes when the audit detects that discrepancy.</p>
+</section>
 <section id="analyticsChecks" class="box" hidden>
 <h3>Release analytics</h3>
 <p id="analyticsSummary"></p>
@@ -113,6 +119,7 @@ $('extra').textContent=data.ui.length?passed(data.ui):pct(data.totals.percent_co
 $('extraLabel').textContent=data.ui.length?'Playwright checks passed':'Coverage of desk';
 $('subtitle').textContent=new Date(data.run.started).toUTCString()+'   ·   Python '+data.run.python+'   ·   pytest '+data.run.packages.pytest+'   ·   pytest-cov '+data.run.packages['pytest-cov'];
 for(const [group,section,prefix,description] of [
+ ['API Studio and SQL Inspector','studioChecks','studio','checks passed for SQL results, session boundaries and consistency audits.'],
  ['Release analytics','analyticsChecks','analytics','checks passed for release aggregation, defect counts and activity.'],
  ['QA Workspace','workspaceChecks','workspace','checks passed for the case catalog, frozen run results and defect history.'],
  ['QA Playground','practice','practice','checks passed for isolated practice sessions and the virtual clock.']

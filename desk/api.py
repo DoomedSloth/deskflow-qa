@@ -11,7 +11,7 @@ from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
-from . import playground, queue, storage, workspace, workspace_api
+from . import playground, queue, storage, studio, workspace, workspace_api
 from .domain import USERS, LIMITS, RuleError, require
 from .queue import Priority, Sla, State
 
@@ -138,6 +138,16 @@ Clock = Annotated[int, Depends(now)]
 
 
 def register_lab(app, lab):
+    @app.get("/studio", include_in_schema=False)
+    def api_studio():
+        return FileResponse(STATIC / "studio.html")
+
+    @app.get("/api/lab/{id}/inspect", response_model=studio.Inspection)
+    def inspect_lab(id: str, query: Annotated[studio.Options, Query()]):
+        with lab.use(id) as session, storage.connection(session.path) as db:
+            db.execute("PRAGMA query_only=ON")
+            return studio.inspect(db, query.view, session.now(db))
+
     @app.get("/playground", include_in_schema=False)
     def practice():
         return FileResponse(STATIC / "playground.html")
@@ -198,7 +208,7 @@ def create_app(path):
         finally:
             lab.close()
 
-    app = FastAPI(title="DeskFlow API", version="1.5", redoc_url=None, lifespan=lifespan,
+    app = FastAPI(title="DeskFlow API", version="1.6", redoc_url=None, lifespan=lifespan,
                   description="Set X-User to ira, oleg, mark, or nina to select a demo profile.")
     app.state.lab = lab
     register_lab(app, lab)

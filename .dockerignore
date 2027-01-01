@@ -6,5 +6,10 @@
 !qa/
 qa/**
 !qa/manual.csv
+!qa/sql/
+qa/sql/**
+!qa/sql/version_gaps.sql
+!qa/sql/response_mismatches.sql
+!qa/sql/waiting_mismatches.sql
 **/__pycache__/
 **/*.pyc

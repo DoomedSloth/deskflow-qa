@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>API Studio · DeskFlow</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="/assets/studio.css">
+  <link rel="stylesheet" href="/assets/shell.css">
+  <script type="module" src="/assets/shell.js"></script>
+  <script type="module" src="/assets/studio.js"></script>
+</head>
+<body class="workspace">
+<main id="studio">
+  <div class="line heading">
+    <h1 data-ru="Студия API">API Studio</h1>
+    <div class="line tools">
+      <div id="modes" role="group" aria-label="Stable / Buggy">
+        <button data-mode="stable" aria-pressed="true">Stable</button>
+        <button data-mode="buggy" aria-pressed="false">Buggy</button>
+      </div>
+      <button id="reset"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5v6h6M4 11a8 8 0 1 1 1 6"/></svg><span data-ru="Сброс">Reset</span></button>
+      <button id="export" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 16v4h16v-4 M12 3v12 M7 10l5 5 5-5"/></svg>JSON</button>
+    </div>
+  </div>
+  <div class="line snapshot">
+    <strong class="session"><i></i><span data-ru="Временная база">Temporary database</span></strong>
+    <span id="ticket"></span>
+    <span id="version"><span data-ru="Версия">Version</span> <b id="ticketVersion"></b></span>
+    <time id="clock"></time>
+  </div>
+  <div id="guide" class="line">
+    <p data-ru="Отправьте первый запрос или проверьте время первого ответа. В режиме Buggy второй ответ меняет время первого.">Send your first request or test reply timing. In Buggy mode, a second reply overwrites the first reply time.</p>
+    <button id="demo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4v16l13-8z"/></svg><span data-ru="Запустить DF-03">Run DF-03</span></button>
+  </div>
+  <div role="alert" id="error" hidden><span id="problem"></span> <button id="retry" hidden></button></div>
+  <div class="panes">
+    <section>
+      <h2><span class="symbol"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6l-6 6 6 6M16 6l6 6-6 6M14 3l-4 18"/></svg></span><span data-ru="HTTP-запрос">HTTP request</span></h2>
+      <form id="request">
+        <div class="choices">
+          <label><span data-ru="Операция">Operation</span><select id="operation"></select></label>
+          <label>X-User<select id="actor">
+            <option value="ira">ira</option><option value="oleg">oleg</option>
+            <option value="mark">mark</option><option value="nina">nina</option>
+          </select></label>
+        </div>
+        <div class="endpoint"><b id="method"></b><code id="path"></code></div>
+        <div class="line">
+          <label for="body" data-ru="Тело JSON">JSON body</label>
+          <button type="button" class="plain" id="preset" data-ru="Подставить пример">Load example</button>
+        </div>
+        <textarea id="body" spellcheck="false" autocapitalize="off" autocomplete="off"></textarea>
+        <div class="line submit">
+          <label><span data-ru="Ожидаемый код">Expected status</span><input id="expected" required type="number" min="100" max="599"></label>
+          <button id="send" class="accent" disabled><span data-ru="Отправить">Send request</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3l18 9-18 9 4-9zM7 12h14"/></svg></button>
+        </div>
+        <small id="hint"></small>
+      </form>
+      <div class="line responseTitle">
+        <h3 data-ru="Ответ">Response</h3>
+        <div class="line" role="status"><strong id="status"></strong><span id="match"></span><small id="elapsed"></small></div>
+      </div>
+      <pre id="response" tabindex="0"></pre>
+    </section>
+    <section>
+      <h2><span class="symbol green"><svg viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14a8 3 0 0 0 16 0V5M4 12a8 3 0 0 0 16 0"/></svg></span><span data-ru="Инспектор SQL">SQL Inspector</span></h2>
+      <div class="line query">
+        <label><span data-ru="Запрос только для чтения">Read-only query</span><select id="view"></select></label>
+        <button id="inspect" data-ru="Обновить">Refresh</button>
+      </div>
+      <pre id="sql" tabindex="0"></pre>
+      <div class="line results"><h3 data-ru="Результат">Result set</h3><small id="count"></small></div>
+      <div class="table" tabindex="0"><table id="rows"></table></div>
+      <p id="audit" role="status"></p>
+      <button id="draftDefect" data-ru="Черновик дефекта" hidden>Draft defect</button>
+      <p id="truncated" data-ru="Показаны только 100 последних событий." hidden>Only the latest 100 events are shown.</p>
+      <div class="line historyTitle"><h3 data-ru="История запросов">Request history</h3><small data-ru="Выберите для повтора">Select to restore</small></div>
+      <div id="history"></div>
+    </section>
+  </div>
+  <footer data-ru="Сеанс истекает через 30 минут бездействия. Заявки из студии не попадают в рабочую очередь.">This session expires after 30 minutes of inactivity. Studio tickets stay out of the main queue.</footer>
+</main>
+</body></html>

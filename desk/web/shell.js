@@ -8,6 +8,7 @@ const nav = [
   ['/workspace#runs','Test runs','Прогоны','M5 4l15 8-15 8z'],
   ['/workspace#defects','Defects','Дефекты','M7 9h10v7a5 5 0 0 1-10 0z M9 9V7a3 3 0 0 1 6 0v2 M4 7l3 3m10 0 3-3M3 14h4m10 0h4M4 20l3-3m10 0 3 3'],
   ['/workspace#analytics','Analytics','Аналитика','M4 3v17h17 M8 15v-4 M13 15V6 M18 15V9'],
+  ['/studio','API Studio','Студия API','M8 6l-6 6 6 6 M16 6l6 6-6 6 M14 3l-4 18'],
   ['/playground','Playground','Полигон','M9 3h6 M10 3v7L4 20h16l-6-10V3 M8 14h8']
 ];
 const icon = d => '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+d+'"/></svg>';
